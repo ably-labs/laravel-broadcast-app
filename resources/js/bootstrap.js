@@ -21,8 +21,6 @@ window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
  */
 import Echo from '@ably/laravel-echo';
 
-window.Ably = require('ably');
-
 // Create echo client instance around ably-js.
 window.Echo = new Echo({
     broadcaster: 'ably',

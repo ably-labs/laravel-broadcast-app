@@ -25,7 +25,6 @@
     },
     "dependencies": {
         "@ably/laravel-echo": "^1.1.1",
-        "ably": "^1.2",
         "vue-simple-alert": "^1.1.1"
     }
 }
