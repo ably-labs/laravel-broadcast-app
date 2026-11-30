@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fca17cd4357c1c33b1875ff5ae9df147",
+    "content-hash": "a3909eb754f87ce8e40d57c073f4df4e",
     "packages": [
         {
             "name": "ably/laravel-broadcaster",
-            "version": "v1.1.1",
+            "version": "dev-docs/v2-readme-updating",
             "source": {
                 "type": "git",
                 "url": "https://github.com/ably/laravel-broadcaster.git",
-                "reference": "92a2b5a770c6634a2efa38374eaedd6c4bacb156"
+                "reference": "5aa876380a8d8bbbc140d1a9cbcadad1f2b52e6c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ably/laravel-broadcaster/zipball/92a2b5a770c6634a2efa38374eaedd6c4bacb156",
-                "reference": "92a2b5a770c6634a2efa38374eaedd6c4bacb156",
+                "url": "https://api.github.com/repos/ably/laravel-broadcaster/zipball/5aa876380a8d8bbbc140d1a9cbcadad1f2b52e6c",
+                "reference": "5aa876380a8d8bbbc140d1a9cbcadad1f2b52e6c",
                 "shasum": ""
             },
             "require": {
@@ -46,7 +46,16 @@
                     "Ably\\LaravelBroadcaster\\": "src"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
+            "autoload-dev": {
+                "psr-4": {
+                    "Ably\\LaravelBroadcaster\\Tests\\": "tests"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "vendor/bin/phpunit"
+                ]
+            },
             "license": [
                 "Apache-2.0"
             ],
@@ -63,11 +72,10 @@
                 "laravel-broadcaster"
             ],
             "support": {
-                "issues": "https://github.com/ably/laravel-broadcaster/issues",
-                "source": "https://github.com/ably/laravel-broadcaster/tree/v1.1.1"
+                "source": "https://github.com/ably/laravel-broadcaster/tree/docs/v2-readme-updating",
+                "issues": "https://github.com/ably/laravel-broadcaster/issues"
             },
-            "time": "2026-12-07T11:17:37+00:00",
-            "published-time": "2026-12-08T09:43:06+00:00"
+            "time": "2026-11-27T07:47:15+00:00"
         },
         {
             "name": "ably/pubsub-server",
@@ -7938,9 +7946,18 @@
             "time": "2021-07-28T10:34:58+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "ably/laravel-broadcaster",
+            "version": "dev-docs/v2-readme-updating",
+            "alias": "2.0.0",
+            "alias_normalized": "2.0.0.0"
+        }
+    ],
     "minimum-stability": "dev",
-    "stability-flags": {},
+    "stability-flags": {
+        "ably/laravel-broadcaster": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
