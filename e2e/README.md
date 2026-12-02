@@ -1,0 +1,93 @@
+# Browser tests
+
+Playwright tests that drive the chat apps in a real browser, with two users in two separate browser contexts, against a throwaway Ably sandbox app.
+
+## Running the tests
+
+You need PHP 8.3 or later, Composer, and Node.js 22.18 or later.
+
+```sh
+# once, for each app you want to test (here: blade)
+cd blade
+composer install
+npm ci
+
+# once, for the tests
+cd ../e2e
+npm ci
+npx playwright install chromium   # explicit, because npm may skip install scripts
+
+# every time
+node run.mjs --apps blade
+```
+
+`--apps` takes a comma-separated list of the apps that have a file in [`apps/`](apps); without it, every app in the repository that has such a file is tested. Any other argument goes to Playwright, for example `node run.mjs --apps blade --grep "public room"`. Set `E2E_PHP` if PHP is not `php` on your path.
+
+There is nothing to put in any `.env` file: the run needs no Ably key of its own, and it never reads or writes your `.env`.
+
+The run rebuilds the app's assets against the sandbox, and rebuilds them for production when it ends. Run it in a fresh clone or a `git worktree` if you want to keep your own build, or pass `--keep-build` to skip the final rebuild (the app then keeps pointing at the sandbox until you run `npm run build` again). The run stops if the app has a running Vite dev server (`public/hot`) or a configuration cache (`bootstrap/cache/config.php`).
+
+## How it works
+
+- `run.mjs` creates one Ably sandbox app per app and run, and deletes it at the end, also when you stop the run with Ctrl+C. The app is MAU-enforced, which means only identified clients can connect; that is what the v2 libraries are built for. Guests still connect, because the broadcaster gives every guest a client id.
+- The sandbox key lives only in the environment of the processes that `run.mjs` starts. No file ever contains it, and it is never logged.
+- The app is configured through that environment alone: a random `APP_KEY`, `BROADCAST_CONNECTION=ably`, `ABLY_KEY`, and `ABLY_ENDPOINT=nonprod:sandbox`. It uses its own database, `database/e2e.sqlite`, which `migrate:fresh` resets before each run; your development database is not touched.
+- The app reads the sandbox endpoint in two places. On the server, `config/broadcasting.php` passes `ABLY_ENDPOINT` to the broadcaster. In the browser, the Echo setup passes `VITE_ABLY_ENDPOINT`, which is set during the build. When they are not set, both use production Ably, so the apps behave as before.
+- Every browser context checks the key. The token each context gets from `/broadcasting/auth` must have been signed with the sandbox key. If it was not, the test fails with a message saying so: the app was probably running with a configuration cache or an `.env` that overrides the environment. A context that has an uncaught page error also fails its test.
+- Every app has its own port, set in its file in [`apps/`](apps) (Blade uses 18000), so the tests never talk to a development server on the usual ports. The server is always started fresh and never reused.
+- Each test uses its own users and room names, and the tests run one at a time, because the "Online" list is shared by everyone signed in to an app.
+- To add an app, add its file to [`apps/`](apps): its port, the page a signed-in user lands on, and the selectors for the login form and the logout menu. The tests are the same for every app.
+
+## What these tests cover
+
+Each journey below is one test, and the test title uses the journey's wording. Every journey runs against each app (Blade, React, Vue and Svelte) on a fresh Ably sandbox app. "Home" is `/` for every app. "The chat page" is `/` in the Blade app and `/dashboard` in the starter-kit apps. Users A and B are two separate browsers (Playwright contexts) with their own cookies. Room names are unique per run.
+
+### 1. A guest broadcasts to a public room
+*As a guest, I want to broadcast a message to a public room so that everyone in that room sees it.*
+- Steps: guests A and B open home and wait for the connection status `connected`. Both join the same public room. A broadcasts a message.
+- Expected: both get the room tab and "Subscribed to public room <room>". Both show the broadcast exactly once.
+
+### 2. A guest re-joins a public room they are already in
+*As a guest, when I join a public room I'm already in, I want the existing tab reused, not a duplicate.*
+- Steps: A and B join the same public room. A broadcasts. A joins the same room again. A broadcasts again.
+- Expected: A still has one tab for the room, and it is the active one. On both A and B, each message shows exactly once.
+
+### 2b. A guest leaves a public room and joins it again
+*As a guest, when I leave a public room and join it again, I want each new message to show once, with nothing left over from my first visit.*
+- Steps: A and B join the same public room. A clicks "Leave room" in that tab, so the tab is gone. A joins the same room again and gets "Subscribed to public room <room>". B broadcasts a message.
+- Expected: A shows B's message exactly once, so no listener or subscription from the first join is left behind. B also shows it exactly once.
+
+### 3. A registered user signs in
+*As a registered user, I want to sign in and land on the chat with a live connection.*
+- Steps: A opens `/login`, enters their email and password, and submits.
+- Expected: A lands on the chat page in full (signed-in) mode, and the connection status reaches `connected`.
+
+### 4. A signed-in user joins a private room and sees another member join
+*As a signed-in user, I want to join a private room and see who else is there.*
+- Steps: A and B sign in. A joins a private room and gets "Subscribed to private room <room>". Then B joins the same room.
+- Expected: A shows "B joined the room". Both show "Members in chat: 2". Both member lists contain A and B. Presence is asserted only from another member's point of view, never from a user's own join.
+
+### 5. A second member sees my messages in a private room
+*As a signed-in user in a private room, I want my messages to reach the other members.*
+- Steps: A and B are in the same private room. A sends a message.
+- Expected: A shows "A: <message>" exactly once, and B shows it exactly once.
+
+### 6. A signed-in user leaves a private room
+*As a signed-in user, I want to leave a private room. The others should see me go, and my other rooms should keep working.*
+- Steps: A and B are in the same private room. A and B are also in the same public room. A switches to the private tab and clicks "Leave room". B broadcasts in the public room.
+- Expected: B shows "A left the room" and "Members in chat: 1". A no longer has the private tab. A's public tab still receives B's broadcast.
+
+### 7. The online count drops when another user signs out
+*As a signed-in user, I want to see how many users are online, including when someone leaves.*
+- Steps: A and B sign in. A shows "Online: 2". B signs out from the user menu.
+- Expected: A shows "Online: 1". B is back on home as a guest, and the status reaches `connected`.
+
+### 8. A guest who tries to join a private room is invited to register
+*As a guest, when I try to join a private room, I want to be told to register.*
+- Steps: guest A clicks "Join private room".
+- Expected: the dialog says "You are a guest user, please sign up for joining private channels." Confirming goes to `/register`.
+
+### 9. A signed-in user is told the room-name format for a room they can't join
+*As a signed-in user, when I try a room I'm not allowed into, I want to be told which names are valid.*
+- Steps: A signs in and joins the private room `lobby`. Then A joins `room-online`, which is reserved.
+- Expected: each time, the dialog says "Please enter room name in the format room-1, room-2, room-3 etc. Other rooms are not accessible". No private tab remains.
