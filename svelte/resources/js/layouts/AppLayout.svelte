@@ -1,5 +1,8 @@
 <script lang="ts">
+    import { page } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
+    import ConnectionBar from '@/components/chat/ConnectionBar.svelte';
+    import OnlineMembers from '@/components/chat/OnlineMembers.svelte';
     import AppLayout from '@/layouts/app/AppSidebarLayout.svelte';
     import type { BreadcrumbItem } from '@/types';
 
@@ -10,8 +13,18 @@
         breadcrumbs?: BreadcrumbItem[];
         children?: Snippet;
     } = $props();
+
+    // The layout persists across visits between its pages, so the connection bar and the "Online"
+    // presence stay connected; logging out lands on the Welcome page, which has no layout.
+    const signedIn = $derived(Boolean(page.props.auth.user));
 </script>
 
 <AppLayout {breadcrumbs}>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-2">
+        <ConnectionBar />
+        {#if signedIn}
+            <OnlineMembers />
+        {/if}
+    </div>
     {@render children?.()}
 </AppLayout>
