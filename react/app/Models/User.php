@@ -47,4 +47,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
         ];
     }
+
+    /**
+     * Checks if the user is allowed to join a room.
+     */
+    public function canJoinRoom(string $roomId): bool
+    {
+        return true;
+    }
 }
