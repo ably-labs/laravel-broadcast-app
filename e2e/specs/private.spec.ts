@@ -1,10 +1,11 @@
-import { test, expect, activePane, expectSeenOnce, joinPrivate, joinPublic, leave, messages, send, submitRoom, tab, uniqueRoom } from '../support/fixtures';
+import { test, expect, activePane, expectSeenOnce, joinPrivate, joinPublic, leave, messages, send, submitRoom, tab, uniqueRoom, waitForPresence } from '../support/fixtures';
 
 test('a signed-in user joins a private room and sees another member join', async ({ openUser }) => {
     const a = await openUser('Alice');
     const b = await openUser('Bob');
     const room = uniqueRoom('room');
     await joinPrivate(a.page, room);
+    await waitForPresence(a.page);
     await joinPrivate(b.page, room);
 
     await expect(messages(a.page, 'status', 'Bob joined the room')).toHaveCount(1);
@@ -55,7 +56,7 @@ test('a signed-in user leaves a private room', async ({ openUser }) => {
     await expectSeenOnce([a.page], 'broadcast', 'still here');
 });
 
-test('a signed-in user is told the room-name format for a room they cannot join', async ({ openUser }) => {
+test("a signed-in user is told the room-name format for a room they can't join", async ({ openUser }) => {
     const { page } = await openUser('Alice');
     for (const room of ['lobby', 'room-online']) {
         await submitRoom(page, 'private', room);

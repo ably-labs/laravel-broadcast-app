@@ -75,7 +75,6 @@ async function runApp(app, options) {
     const name = app.name;
     const dir = dirFor(app);
     const dbFile = path.join(dir, 'database', 'e2e.sqlite');
-    if (!dbFile.endsWith(`${path.sep}database${path.sep}e2e.sqlite`)) throw new Error('unexpected database path');
 
     const baseEnv = { ...process.env };
     delete baseEnv.VITE_ABLY_ENDPOINT;
@@ -110,6 +109,8 @@ async function runApp(app, options) {
 
         if (!existsSync(dbFile)) writeFileSync(dbFile, '');
         if (aborting) return 130;
+        // migrate:fresh wipes the database, so make sure it is the throwaway one the child will actually use.
+        if (env.DB_DATABASE !== path.join(dir, 'database', 'e2e.sqlite')) throw new Error(`refusing to reset ${env.DB_DATABASE}: it is not ${name}/database/e2e.sqlite`);
         code = await run(php, ['artisan', 'migrate:fresh', '--force'], { cwd: dir, env });
         if (code !== 0 || aborting) return code || 130;
 
@@ -125,6 +126,7 @@ async function runApp(app, options) {
         } catch (error) {
             console.warn(`[e2e] warning: could not delete sandbox app ${label}: ${error.statusCode ?? error.name}`);
         }
+        if (built && options.keepBuild) console.log(`[e2e] ${name}: keeping the sandbox build (--keep-build)`);
         if (built && !options.keepBuild) {
             console.log(`[e2e] ${name}: rebuilding the assets for production`);
             const rebuilt = await run('npm', ['run', 'build'], { cwd: dir, env: baseEnv });
