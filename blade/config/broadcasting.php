@@ -67,6 +67,7 @@ return [
         'ably' => [
             'driver' => 'ably',
             'key' => env('ABLY_KEY'),
+            'endpoint' => env('ABLY_ENDPOINT'),
             // Optional ably/laravel-broadcaster settings, with the package's own defaults
             'token_expiry' => env('ABLY_TOKEN_EXPIRY', 28800),
             'disable_public_channels' => env('ABLY_DISABLE_PUBLIC_CHANNELS', false),
