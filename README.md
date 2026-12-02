@@ -37,13 +37,14 @@ cd blade
 composer setup     # installs PHP and npm dependencies, creates .env from .env.example, migrates the database, builds the assets
 ```
 
-Then set your Ably key in that app's `.env`:
+Then, in that app's `.env`, set your Ably key and switch broadcasting to Ably (`.env.example` ships with `BROADCAST_CONNECTION=log`, because the Ably broadcaster can't start without a key):
 
 ```dotenv
+BROADCAST_CONNECTION=ably
 ABLY_KEY=ROOT_API_KEY_COPIED_FROM_ABLY_WEB_DASHBOARD
 ```
 
-`.env.example` already sets `BROADCAST_CONNECTION=ably` and the app's URL and port. Keep the key on the server: the browser only gets short-lived tokens from `/broadcasting/auth`. Then start the app:
+`.env.example` already sets the app's URL and port. Keep the key on the server: the browser only gets short-lived tokens from `/broadcasting/auth`. Check with `php artisan config:show broadcasting` that the default connection is `ably`. Then start the app:
 
 ```sh
 composer dev       # the web server on the app's port, Vite, the queue worker and the log viewer
