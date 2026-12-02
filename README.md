@@ -9,7 +9,7 @@ Each folder at the root is a separate Laravel app with the same chat features, s
 | [`blade/`](blade) | Laravel 13 skeleton, Blade views and plain JavaScript, Fortify for login | `@ably/laravel-echo` | http://127.0.0.1:8000 | Ready |
 | `react/` | Laravel React starter kit (Inertia) | `@ably/laravel-echo-react` | http://127.0.0.1:8001 | Coming in a later pull request |
 | `vue/` | Laravel Vue starter kit (Inertia) | `@ably/laravel-echo-vue` | http://127.0.0.1:8002 | Coming in a later pull request |
-| `svelte/` | Laravel Svelte starter kit (Inertia) | `@ably/laravel-echo-svelte` | http://127.0.0.1:8003 | Coming in a later pull request |
+| [`svelte/`](svelte) | Laravel Svelte starter kit (Inertia), Fortify for login | `@ably/laravel-echo-svelte` | http://127.0.0.1:8003 | Ready |
 
 The files directly at the root (`app/`, `config/`, `resources/`, `composer.json`, `package.json`, ...) are the previous Laravel 8 version of the demo. They are still here while the migration is in progress and will be removed; they are not needed to run the apps above.
 
@@ -61,6 +61,8 @@ Don't run `php artisan install:broadcasting --ably`: it sets up Laravel's Pusher
 ## Using the apps
 
 **As a guest**, join public rooms by any name. Messages are sent to Laravel, which broadcasts them to everyone in the room.
+
+In the starter-kit apps, guests chat on the home page (`/`) and signed-in users on the dashboard (`/dashboard`), which needs a verified email address. `php artisan db:seed` creates a verified user, `test@example.com` with the password `password`; a new registration's verification link is written to `storage/logs/laravel.log`.
 
 **Signed in**, you can also join private rooms. Their names must look like `room-<id>` (for example `room-1`), as authorized in each app's `routes/channels.php`. In private rooms, messages go from browser to browser as client events, and you can see who is in the room and who is typing.
 
