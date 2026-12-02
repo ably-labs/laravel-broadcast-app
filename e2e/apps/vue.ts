@@ -1,0 +1,6 @@
+export default {
+    port: 18002,
+    chatPath: '/dashboard',
+    login: { email: '#email', password: '#password', submit: '[data-test=login-button]' },
+    logout: ['[data-test=sidebar-menu-button]', '[data-test=logout-button]'],
+};
