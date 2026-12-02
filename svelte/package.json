@@ -26,6 +26,8 @@
         "tw-animate-css": "^1.2.5"
     },
     "devDependencies": {
+        "@ably/laravel-echo": "file:../vendor-local/ably-laravel-echo-2.0.0.tgz",
+        "@ably/laravel-echo-svelte": "file:../vendor-local/ably-laravel-echo-svelte-2.0.0.tgz",
         "@laravel/vite-plugin-wayfinder": "^0.1.3",
         "@tailwindcss/vite": "^4.1.11",
         "@types/node": "^22.13.5",
