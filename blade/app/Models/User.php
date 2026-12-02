@@ -29,4 +29,12 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    /**
+     * Checks if the user is allowed to join a room.
+     */
+    public function canJoinRoom(string $roomId): bool
+    {
+        return true;
+    }
 }
