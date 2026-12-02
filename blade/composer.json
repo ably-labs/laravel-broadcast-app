@@ -8,8 +8,15 @@
         "framework"
     ],
     "license": "MIT",
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/ably/laravel-broadcaster"
+        }
+    ],
     "require": {
         "php": "^8.3",
+        "ably/laravel-broadcaster": "dev-docs/v2-readme-updating as 2.0.0",
         "laravel/fortify": "^1.44",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0"
