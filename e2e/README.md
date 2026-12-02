@@ -4,11 +4,11 @@ Playwright tests that drive the chat apps in a real browser, with two users in t
 
 ## Running the tests
 
-You need PHP 8.3 or later, Composer, and Node.js 22.18 or later.
+You need PHP 8.3 or later, Composer, and Node.js 22.18 or later, within the range the apps' Vite tooling supports (see the `engines` in each app's `package.json` and in its Vite packages).
 
 ```sh
-# once, for each app you want to test (here: blade)
-cd blade
+# once, for each app you want to test (blade, react, vue or svelte)
+cd blade        # or react, vue, svelte
 composer install
 npm ci
 

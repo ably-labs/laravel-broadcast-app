@@ -68,6 +68,9 @@ async function joinRoom(page: Page, kind: 'public' | 'private', room: string) {
 export const joinPublic = (page: Page, room: string) => joinRoom(page, 'public', room);
 export const joinPrivate = (page: Page, room: string) => joinRoom(page, 'private', room);
 
+/** The member count shows a placeholder until the room's presence has synced; a second member should join after that. */
+export const waitForPresence = (page: Page) => expect(activePane(page).getByTestId('member-count')).not.toHaveText('–');
+
 export async function send(page: Page, text: string) {
     await activePane(page).getByTestId('message-input').fill(text);
     await activePane(page).getByTestId('send').click();
