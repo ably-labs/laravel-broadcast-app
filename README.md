@@ -7,7 +7,7 @@ Each folder at the root is a separate Laravel app with the same chat features, s
 | App | Stack | Echo package | URL | Status |
 |---|---|---|---|---|
 | [`blade/`](blade) | Laravel 13 skeleton, Blade views and plain JavaScript, Fortify for login | `@ably/laravel-echo` | http://127.0.0.1:8000 | Ready |
-| `react/` | Laravel React starter kit (Inertia) | `@ably/laravel-echo-react` | http://127.0.0.1:8001 | Coming in a later pull request |
+| [`react/`](react) | Laravel React starter kit (Inertia, Fortify for login) | `@ably/laravel-echo-react` | http://127.0.0.1:8001 | Ready |
 | `vue/` | Laravel Vue starter kit (Inertia) | `@ably/laravel-echo-vue` | http://127.0.0.1:8002 | Coming in a later pull request |
 | `svelte/` | Laravel Svelte starter kit (Inertia) | `@ably/laravel-echo-svelte` | http://127.0.0.1:8003 | Coming in a later pull request |
 
@@ -63,6 +63,8 @@ Don't run `php artisan install:broadcasting --ably`: it sets up Laravel's Pusher
 **As a guest**, join public rooms by any name. Messages are sent to Laravel, which broadcasts them to everyone in the room.
 
 **Signed in**, you can also join private rooms. Their names must look like `room-<id>` (for example `room-1`), as authorized in each app's `routes/channels.php`. In private rooms, messages go from browser to browser as client events, and you can see who is in the room and who is typing.
+
+In the starter-kit apps (`react/`), guests chat on the Welcome page (`/`), and signed-in users chat on the dashboard (`/dashboard`), which also shows the "Online" count. The kits require a verified email address for the dashboard: open the verification link written to `storage/logs/laravel.log` (mail goes to the log by default), or run `php artisan db:seed` to create a verified `test@example.com` user with the password `password`.
 
 Two apps that use the same Ably key share public rooms: a message sent in one appears in the other. Private rooms and presence are per app, because each app has its own users.
 
