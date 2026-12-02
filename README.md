@@ -25,10 +25,7 @@ Demo web-chat app using Ably Broadcaster+Echo based on laravel.
 ```
   ABLY_KEY=ROOT_API_KEY_COPIED_FROM_ABLY_WEB_DASHBOARD
 ```
-   On an Ably account billed by monthly active users (MAU), also set `ABLY_MAU_ACCOUNT=true`, so guests get a guest client ID. Otherwise guest connections fail with error 40161.
-```
-  ABLY_MAU_ACCOUNT=true
-```
+   Guests (visitors who are not logged in) always get a guest client ID, with nothing to configure, also on Ably accounts billed by monthly active users (MAU). To change its prefix, set `ABLY_GUEST_ID_PREFIX` (default `guest:`).
 4. Install dependencies.
 ```
   composer install
