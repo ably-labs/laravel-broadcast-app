@@ -23,7 +23,7 @@ interface Fixtures {
     createUser: (name: string) => TestUser;
     login: (page: Page, user: TestUser) => Promise<void>;
     logout: (page: Page) => Promise<void>;
-    openGuest: () => Promise<Session>;
+    openGuest: (label?: string) => Promise<Session>;
     openUser: (name?: string) => Promise<Session>;
 }
 
@@ -121,15 +121,32 @@ export const test = base.extend<Fixtures & TestOptions>({
     // Every context fails the test unless its token requests used the sandbox key (a guard against
     // a config cache or an .env override pointing the app at another Ably app) and it had no
     // uncaught page error.
-    openGuest: async ({ browser }, use) => {
-        const tracked: { context: BrowserContext; kids: string[]; pageErrors: string[]; pending: Promise<void>[] }[] = [];
+    openGuest: async ({ browser }, use, testInfo) => {
+        const tracked: { context: BrowserContext; label: string; kids: string[]; pageErrors: string[]; consoleErrors: string[]; pending: Promise<void>[] }[] = [];
 
-        await use(async () => {
+        await use(async (label = `guest ${tracked.length + 1}`) => {
             const context = await browser.newContext();
             const page = await context.newPage();
-            const entry = { context, kids: [] as string[], pageErrors: [] as string[], pending: [] as Promise<void>[] };
+            const entry = { context, label, kids: [] as string[], pageErrors: [] as string[], consoleErrors: [] as string[], pending: [] as Promise<void>[] };
             tracked.push(entry);
             page.on('pageerror', (error) => entry.pageErrors.push(error.message));
+            page.on('console', (message) => {
+                if (message.type() !== 'error') return;
+                const { url, lineNumber } = message.location();
+                // Logged errors arrive as objects (the text alone is just a minified name), so read them in the page.
+                const describe = (value: any) =>
+                    value && typeof value === 'object' && 'message' in value
+                        ? `${value.name ?? 'Error'}: ${value.message}${value.code ? ` (code ${value.code})` : ''}`
+                        : typeof value === 'object' ? JSON.stringify(value) : String(value);
+                entry.pending.push(
+                    Promise.all(message.args().map((arg) => arg.evaluate(describe).catch(() => null)))
+                        .then((parts) => {
+                            const text = parts.every((part) => part !== null) && parts.length > 0 ? parts.join(' ') : message.text();
+                            entry.consoleErrors.push(`${text}${url ? ` (${url}:${lineNumber})` : ''}`);
+                        })
+                        .catch(() => undefined),
+                );
+            });
             page.on('response', (response) => {
                 if (new URL(response.url()).pathname !== '/broadcasting/auth' || response.request().method() !== 'POST') return;
                 entry.pending.push(
@@ -153,6 +170,10 @@ export const test = base.extend<Fixtures & TestOptions>({
             // Leave the rooms at once instead of waiting for the connection to time out.
             await entry.context.pages()[0]?.goto('about:blank').catch(() => undefined);
             await entry.context.close();
+            // Attach only: Ably and Echo log some errors legitimately, so these never fail a test.
+            if (entry.consoleErrors.length > 0) {
+                await testInfo.attach(`console errors (${entry.label})`, { body: entry.consoleErrors.join('\n'), contentType: 'text/plain' });
+            }
             if (entry.pageErrors.length > 0) failures.push(`uncaught page errors: ${entry.pageErrors.join(' | ')}`);
             const wrong = entry.kids.filter((kid) => kid !== process.env.E2E_KEY_NAME);
             if (entry.kids.length === 0 || wrong.length > 0) {
@@ -166,7 +187,7 @@ export const test = base.extend<Fixtures & TestOptions>({
     openUser: async ({ openGuest, createUser, login }, use) => {
         await use(async (name = 'User') => {
             const user = createUser(name);
-            const session = await openGuest();
+            const session = await openGuest(name);
             await login(session.page, user);
             await expect(session.page.getByTestId('connection-status')).toHaveText('connected');
             return { ...session, user };
