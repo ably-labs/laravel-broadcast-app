@@ -47,6 +47,8 @@
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
     },
     "devDependencies": {
+        "@ably/laravel-echo": "file:../vendor-local/ably-laravel-echo-2.0.0.tgz",
+        "@ably/laravel-echo-react": "file:../vendor-local/ably-laravel-echo-react-2.0.0.tgz",
         "@laravel/vite-plugin-wayfinder": "^0.1.3",
         "@types/node": "^22.13.5",
         "oxc-transform-react": "^0.156.0",
