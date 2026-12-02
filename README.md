@@ -66,6 +66,10 @@ Don't run `php artisan install:broadcasting --ably`: it sets up Laravel's Pusher
 
 Two apps that use the same Ably key share public rooms: a message sent in one appears in the other. Private rooms and presence are per app, because each app has its own users.
 
+## Browser tests
+
+[`e2e/`](e2e) has Playwright tests that run the main chat journeys in a real browser, against a temporary Ably sandbox app. They need no Ably key. See [`e2e/README.md`](e2e/README.md) to run them.
+
 ## Pre-release packages
 
 The apps use pre-release versions of the Ably packages, which are not published yet:
