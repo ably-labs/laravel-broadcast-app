@@ -4,8 +4,135 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "28644794df27ea35b4ba3d9e834307a8",
+    "content-hash": "75f26aef7cebc7c54ce65254826cac5d",
     "packages": [
+        {
+            "name": "ably/laravel-broadcaster",
+            "version": "dev-docs/v2-readme-updating",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/ably/laravel-broadcaster.git",
+                "reference": "5aa876380a8d8bbbc140d1a9cbcadad1f2b52e6c"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/ably/laravel-broadcaster/zipball/5aa876380a8d8bbbc140d1a9cbcadad1f2b52e6c",
+                "reference": "5aa876380a8d8bbbc140d1a9cbcadad1f2b52e6c",
+                "shasum": ""
+            },
+            "require": {
+                "ably/pubsub-server": "^2.0",
+                "ext-json": "*",
+                "illuminate/support": "^8.0 || ^9.0 || ^10.0 || ^11.0 || ^12.0 || ^13.0",
+                "php": "^8.1"
+            },
+            "conflict": {
+                "ably/ably-php": ">=2.0"
+            },
+            "require-dev": {
+                "orchestra/testbench": "6.* || 7.* || 8.* || 9.* || 10.* || 11.*",
+                "phpunit/phpunit": "^9.5 || ^10.0 || ^11.0 || ^12.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Ably\\LaravelBroadcaster\\LaravelAblyBroadcasterServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Ably\\LaravelBroadcaster\\": "src"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Ably\\LaravelBroadcaster\\Tests\\": "tests"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "vendor/bin/phpunit"
+                ]
+            },
+            "license": [
+                "Apache-2.0"
+            ],
+            "authors": [
+                {
+                    "name": "Ably",
+                    "email": "support@ably.io"
+                }
+            ],
+            "description": "An Ably broadcaster for Laravel",
+            "homepage": "https://github.com/ably/laravel-broadcaster",
+            "keywords": [
+                "ably",
+                "laravel-broadcaster"
+            ],
+            "support": {
+                "source": "https://github.com/ably/laravel-broadcaster/tree/docs/v2-readme-updating",
+                "issues": "https://github.com/ably/laravel-broadcaster/issues"
+            },
+            "time": "2026-11-27T07:47:15+00:00"
+        },
+        {
+            "name": "ably/pubsub-server",
+            "version": "2.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/ably/ably-pubsub-php.git",
+                "reference": "841476a4038c5948b37c3dcb0a2773e08c57ce5d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/ably/ably-pubsub-php/zipball/841476a4038c5948b37c3dcb0a2773e08c57ce5d",
+                "reference": "841476a4038c5948b37c3dcb0a2773e08c57ce5d",
+                "shasum": ""
+            },
+            "require": {
+                "ext-curl": "*",
+                "ext-json": "*",
+                "ext-openssl": "*",
+                "php": "^8.1",
+                "rybakit/msgpack": ">=0.9.1 <1.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^9.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Ably\\PubSub\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Apache-2.0"
+            ],
+            "authors": [
+                {
+                    "name": "Ably",
+                    "email": "support@ably.com"
+                }
+            ],
+            "description": "Ably Pub/Sub SDK for servers (PHP). Construct clients with Ably\\PubSub\\Server::createHttpClient().",
+            "homepage": "https://www.ably.com/",
+            "keywords": [
+                "ably",
+                "messages",
+                "messaging",
+                "pubsub",
+                "server"
+            ],
+            "support": {
+                "issues": "https://github.com/ably/ably-pubsub-php/issues",
+                "source": "https://github.com/ably/ably-pubsub-php"
+            },
+            "time": "2026-11-25T17:23:14+00:00",
+            "published-time": "2026-11-25T17:31:02+00:00"
+        },
         {
             "name": "bacon/bacon-qr-code",
             "version": "v3.1.1",
@@ -4166,6 +4293,71 @@
             },
             "time": "2026-11-14T23:23:20+00:00",
             "published-time": "2026-11-14T23:35:39+00:00"
+        },
+        {
+            "name": "rybakit/msgpack",
+            "version": "v0.11.3",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/rybakit/msgpack.php.git",
+                "reference": "0de15432ab0b6ecf5626c5941d412624854798d2"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/rybakit/msgpack.php/zipball/0de15432ab0b6ecf5626c5941d412624854798d2",
+                "reference": "0de15432ab0b6ecf5626c5941d412624854798d2",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.2",
+                "php-64bit": "*"
+            },
+            "require-dev": {
+                "ext-decimal": "*",
+                "ext-gmp": "*",
+                "friendsofphp/php-cs-fixer": "^3",
+                "phpunit/phpunit": "^11",
+                "vimeo/psalm": "^5 || ^6"
+            },
+            "suggest": {
+                "ext-decimal": "For converting overflowed integers to Decimal objects",
+                "ext-gmp": "For converting overflowed integers to GMP objects"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "MessagePack\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Eugene Leonovich",
+                    "email": "gen.work@gmail.com"
+                }
+            ],
+            "description": "A pure PHP implementation of the MessagePack serialization format.",
+            "keywords": [
+                "messagepack",
+                "msgpack",
+                "pure",
+                "streaming"
+            ],
+            "support": {
+                "issues": "https://github.com/rybakit/msgpack.php/issues",
+                "source": "https://github.com/rybakit/msgpack.php/tree/v0.11.3"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/rybakit",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-11-08T19:44:08+00:00",
+            "published-time": "2026-11-08T19:50:07+00:00"
         },
         {
             "name": "spomky-labs/cbor-php",
@@ -10723,9 +10915,18 @@
             "published-time": "2025-12-08T11:19:39+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "ably/laravel-broadcaster",
+            "version": "dev-docs/v2-readme-updating",
+            "alias": "2.0.0",
+            "alias_normalized": "2.0.0.0"
+        }
+    ],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "ably/laravel-broadcaster": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
