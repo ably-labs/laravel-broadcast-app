@@ -3,9 +3,9 @@ name: vue
 on:
   push:
     branches: [main, v2]
-    paths: ['vue/**', 'vendor-local/**', '.github/workflows/vue.yml']
+    paths: ['vue/**', 'e2e/**', 'vendor-local/**', '.github/workflows/vue.yml']
   pull_request:
-    paths: ['vue/**', 'vendor-local/**', '.github/workflows/vue.yml']
+    paths: ['vue/**', 'e2e/**', 'vendor-local/**', '.github/workflows/vue.yml']
   workflow_dispatch:
 
 permissions:
@@ -51,3 +51,79 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    name: vue / browser tests
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.3'
+          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            vue/package-lock.json
+            e2e/package-lock.json
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+        working-directory: vue
+
+      - name: Install app npm dependencies
+        run: npm ci
+        working-directory: vue
+
+      - name: Install test npm dependencies
+        run: npm ci
+        working-directory: e2e
+
+      - name: Get Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        working-directory: e2e
+
+      - name: Cache Playwright browsers
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+
+      - name: Install Chromium and its system libraries
+        if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+        working-directory: e2e
+
+      - name: Install Chromium's system libraries
+        if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+        working-directory: e2e
+
+      - name: Run browser tests
+        run: node run.mjs --apps vue --keep-build
+        working-directory: e2e
+
+      - name: Upload the test report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vue-playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
