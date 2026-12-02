@@ -9,6 +9,9 @@ import { configureEcho } from '@ably/laravel-echo-react';
 
 configureEcho({
     broadcaster: 'ably',
+    ...(import.meta.env.VITE_ABLY_ENDPOINT
+        ? { endpoint: import.meta.env.VITE_ABLY_ENDPOINT }
+        : {}),
 });
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
