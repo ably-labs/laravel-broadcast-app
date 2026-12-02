@@ -5,6 +5,11 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { configureEcho } from '@ably/laravel-echo-react';
+
+configureEcho({
+    broadcaster: 'ably',
+});
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
