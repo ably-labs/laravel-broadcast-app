@@ -15,6 +15,7 @@ test('the online count drops when another user signs out', async ({ openUser, lo
 
     await logout(b.page);
     await expect(a.page.getByTestId('online-count')).toHaveText('1');
+    await expect(b.page).toHaveURL((url) => url.pathname === '/');
     await expect(b.page.locator('[data-testid=chat][data-mode=public]')).toBeVisible();
     await expect(b.page.getByTestId('connection-status')).toHaveText('connected');
 });
