@@ -56,7 +56,8 @@ test('a signed-in user leaves a private room', async ({ openUser }) => {
     await expectSeenOnce(b.page, [a.page], 'broadcast', 'still here');
 });
 
-test('a signed-in user leaves a private room and joins it again', async ({ openUser }) => {
+// Fails until ably-js waits for a pending detach before attaching (spec RTL4h): https://github.com/ably/ably-pubsub-js/pull/1986
+test.fixme('a signed-in user leaves a private room and joins it again', { annotation: { type: 'issue', description: 'https://github.com/ably/ably-pubsub-js/pull/1986' } }, async ({ openUser }) => {
     const a = await openUser('Alice');
     const b = await openUser('Bob');
     const room = uniqueRoom('room');
