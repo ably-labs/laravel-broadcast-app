@@ -57,6 +57,7 @@ Each journey below is one test, and the test title uses the journey's wording. E
 *As a guest, when I leave a public room and join it again, I want each new message to show once, with nothing left over from my first visit.*
 - Steps: A and B join the same public room. A clicks "Leave room" in that tab, so the tab is gone. A joins the same room again and gets "Subscribed to public room <room>". B broadcasts a message.
 - Expected: A shows B's message exactly once, so no listener or subscription from the first join is left behind. B also shows it exactly once.
+- Skipped for now: fails until ably-js waits for a pending detach before attaching (spec RTL4h): https://github.com/ably/ably-pubsub-js/pull/1986
 
 ### 3. A registered user signs in
 *As a registered user, I want to sign in and land on the chat with a live connection.*
@@ -97,6 +98,7 @@ Each journey below is one test, and the test title uses the journey's wording. E
 *As a signed-in user, when I leave a private room and join it right away, I want to be back in it with my messages reaching the others once.*
 - Steps: A and B are in the same private room (B joins after A's presence has synced). A clicks "Leave room" and joins the same room again straight away. A sends a message, then B sends one.
 - Expected: B shows "A left the room" and then "A joined the room". Both show "Members in chat: 2". Each message shows exactly once on both.
+- Skipped for now: fails until ably-js waits for a pending detach before attaching (spec RTL4h): https://github.com/ably/ably-pubsub-js/pull/1986
 
 ### 11. A user signs out and signs in as someone else in the same tab
 *As a signed-in user, when I sign out and sign in as someone else in the same tab, I want the others to see the new person and not me.*
