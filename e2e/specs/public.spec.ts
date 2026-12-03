@@ -11,7 +11,7 @@ test('a guest broadcasts to a public room', async ({ openGuest }) => {
 
     await send(a.page, 'first');
     await send(a.page, 'second');
-    await expectSeenOnce([a.page, b.page], 'broadcast', 'first', 'second');
+    await expectSeenOnce(a.page, [a.page, b.page], 'broadcast', 'first', 'second');
 });
 
 test('a guest re-joins a public room they are already in', async ({ openGuest }) => {
@@ -21,14 +21,14 @@ test('a guest re-joins a public room they are already in', async ({ openGuest })
     await joinPublic(a.page, room);
     await joinPublic(b.page, room);
     await send(a.page, 'before');
-    await expectSeenOnce([b.page], 'broadcast', 'before');
+    await expectSeenOnce(a.page, [b.page], 'broadcast', 'before');
 
     await joinPublic(a.page, room);
     await expect(tab(a.page, room)).toHaveCount(1);
     await expect(tab(a.page, room)).toHaveAttribute('aria-selected', 'true');
 
     await send(a.page, 'after');
-    await expectSeenOnce([a.page, b.page], 'broadcast', 'before', 'after');
+    await expectSeenOnce(a.page, [a.page, b.page], 'broadcast', 'before', 'after');
 });
 
 test('a guest leaves a public room and joins it again', async ({ openGuest }) => {
@@ -44,7 +44,7 @@ test('a guest leaves a public room and joins it again', async ({ openGuest }) =>
 
     await send(b.page, 'one');
     await send(b.page, 'two');
-    await expectSeenOnce([a.page, b.page], 'broadcast', 'one', 'two');
+    await expectSeenOnce(b.page, [a.page, b.page], 'broadcast', 'one', 'two');
 });
 
 test('a guest who tries to join a private room is invited to register', async ({ openGuest }) => {

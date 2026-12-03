@@ -1,5 +1,6 @@
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { dirFor, php, type App } from './apps.ts';
 
 export interface TestUser {
@@ -12,6 +13,8 @@ export interface Session {
     context: BrowserContext;
     page: Page;
     user?: TestUser;
+    /** Another tab in the same context, so with the same session cookies. Meant for a signed-in session. */
+    openTab: () => Promise<Page>;
 }
 
 export interface TestOptions {
@@ -23,15 +26,20 @@ interface Fixtures {
     createUser: (name: string) => TestUser;
     login: (page: Page, user: TestUser) => Promise<void>;
     logout: (page: Page) => Promise<void>;
+    /** Console errors a test expects (matched against the logged text); any other console error fails the test. */
+    allowConsoleErrors: (...patterns: RegExp[]) => void;
+    allowedConsoleErrors: RegExp[];
     openGuest: (label?: string) => Promise<Session>;
     openUser: (name?: string) => Promise<Session>;
 }
 
-const runId = process.env.E2E_RUN ?? 'local';
+// Playwright starts a new worker after a failure, and the counter starts again at 0 while the run id
+// stays. The random tag, drawn once per worker, keeps names (and the unique emails) apart.
+const unique = `${process.env.E2E_RUN ?? 'local'}-${randomBytes(3).toString('hex')}`;
 let counter = 0;
 
-/** A name that is unique across the whole run, for users and rooms. */
-export const uniqueRoom = (prefix: string): string => `${prefix}-${runId}-${++counter}`;
+/** A name that is unique across the whole run and across workers, for users and rooms. */
+export const uniqueRoom = (prefix: string): string => `${prefix}-${unique}-${++counter}`;
 
 function jwtKid(body: string): string | undefined {
     const jwt = body.match(/[\w-]+\.[\w-]+\.[\w-]+/)?.[0];
@@ -62,7 +70,7 @@ export async function submitRoom(page: Page, kind: 'public' | 'private', room: s
 
 async function joinRoom(page: Page, kind: 'public' | 'private', room: string) {
     await submitRoom(page, kind, room);
-    await expect(messages(page, 'status', `Subscribed to ${kind} room ${room}`)).toHaveCount(1);
+    await expect(messages(page, 'status', `Subscribed to ${kind} room ${room}`)).toHaveCount(1, { timeout: 10_000 });
 }
 
 export const joinPublic = (page: Page, room: string) => joinRoom(page, 'public', room);
@@ -78,15 +86,18 @@ export async function send(page: Page, text: string) {
 
 export const leave = (page: Page) => activePane(page).getByTestId('leave').click();
 
+let sentinels = 0;
+
 /**
- * Every page shows each text exactly once. The texts are in the order they were sent: the last one is
- * checked first, because messages arrive in order, so a duplicate of an earlier one would be there by then.
+ * Every page shows each text exactly once. The sender then sends one more message and waits until every page
+ * shows it. Messages arrive in order, so a duplicate of an earlier one would be there by then.
  */
-export async function expectSeenOnce(pages: Page[], kind: 'status' | 'user' | 'broadcast', ...texts: string[]) {
+export async function expectSeenOnce(sender: Page, pages: Page[], kind: 'status' | 'user' | 'broadcast', ...texts: string[]) {
+    const sentinel = `end-of-messages-${++sentinels}`;
+    await send(sender, sentinel);
+    for (const page of pages) await expect(messages(page, kind, sentinel)).toHaveCount(1);
     for (const page of pages) {
-        for (const text of [...texts].reverse()) {
-            await expect(messages(page, kind, text)).toHaveCount(1);
-        }
+        for (const text of [...texts, sentinel]) await expect(messages(page, kind, text)).toHaveCount(1);
     }
 }
 
@@ -94,10 +105,13 @@ export const test = base.extend<Fixtures & TestOptions>({
     // Replaced by the project's value in playwright.config.ts.
     app: [undefined as unknown as App, { option: true }],
 
+    allowedConsoleErrors: async ({}, use) => use([]),
+    allowConsoleErrors: async ({ allowedConsoleErrors }, use) => use((...patterns) => void allowedConsoleErrors.push(...patterns)),
+
     createUser: async ({ app }, use) => {
         await use((name) => {
             if (!/^[A-Za-z0-9-]+$/.test(name)) throw new Error(`unsafe user name: ${name}`);
-            const email = `${name}-${runId}-${++counter}@example.com`.toLowerCase();
+            const email = `${name}-${unique}-${++counter}@example.com`.toLowerCase();
             const code = `App\\Models\\User::factory()->create(['name' => '${name}', 'email' => '${email}']);`;
             const result = spawnSync(php, ['artisan', 'tinker', '--execute', code], { cwd: dirFor(app), env: process.env, encoding: 'utf8' });
             if (result.status !== 0) throw new Error(`could not create user ${name}: ${(result.stderr || result.stdout).slice(0, 300)}`);
@@ -123,60 +137,71 @@ export const test = base.extend<Fixtures & TestOptions>({
 
     // Every context fails the test unless its token requests used the sandbox key (a guard against
     // a config cache or an .env override pointing the app at another Ably app) and it had no
-    // uncaught page error.
-    openGuest: async ({ browser }, use, testInfo) => {
+    // uncaught page error or console error that the test did not allow.
+    openGuest: async ({ browser, app, allowedConsoleErrors }, use, testInfo) => {
         const tracked: { context: BrowserContext; label: string; kids: string[]; pageErrors: string[]; consoleErrors: string[]; pending: Promise<void>[] }[] = [];
 
         await use(async (label = `guest ${tracked.length + 1}`) => {
             const context = await browser.newContext();
-            const page = await context.newPage();
             const entry = { context, label, kids: [] as string[], pageErrors: [] as string[], consoleErrors: [] as string[], pending: [] as Promise<void>[] };
             tracked.push(entry);
-            page.on('pageerror', (error) => entry.pageErrors.push(error.message));
-            page.on('console', (message) => {
-                if (message.type() !== 'error') return;
-                const { url, lineNumber } = message.location();
-                // Logged errors arrive as objects (the text alone is just a minified name), so read them in the page.
-                const describe = (value: any) =>
-                    value && typeof value === 'object' && 'message' in value
-                        ? `${value.name ?? 'Error'}: ${value.message}${value.code ? ` (code ${value.code})` : ''}`
-                        : typeof value === 'object' ? JSON.stringify(value) : String(value);
-                entry.pending.push(
-                    Promise.all(message.args().map((arg) => arg.evaluate(describe).catch(() => null)))
-                        .then((parts) => {
-                            const text = parts.every((part) => part !== null) && parts.length > 0 ? parts.join(' ') : message.text();
-                            entry.consoleErrors.push(`${text}${url ? ` (${url}:${lineNumber})` : ''}`);
-                        })
-                        .catch(() => undefined),
-                );
-            });
-            page.on('response', (response) => {
-                if (new URL(response.url()).pathname !== '/broadcasting/auth' || response.request().method() !== 'POST') return;
-                entry.pending.push(
-                    response
-                        .text()
-                        .then((body) => {
-                            const kid = jwtKid(body);
-                            if (kid) entry.kids.push(kid);
-                        })
-                        .catch(() => undefined),
-                );
-            });
+            const watch = (page: Page) => {
+                page.on('pageerror', (error) => entry.pageErrors.push(error.message));
+                page.on('console', (message) => {
+                    if (message.type() !== 'error') return;
+                    const { url, lineNumber } = message.location();
+                    // Logged errors arrive as objects (the text alone is just a minified name), so read them in the page.
+                    const describe = (value: any) =>
+                        value && typeof value === 'object' && 'message' in value
+                            ? `${value.name ?? 'Error'}: ${value.message}${value.code ? ` (code ${value.code})` : ''}`
+                            : typeof value === 'object' ? JSON.stringify(value) : String(value);
+                    entry.pending.push(
+                        Promise.all(message.args().map((arg) => arg.evaluate(describe).catch(() => null)))
+                            .then((parts) => {
+                                const text = parts.every((part) => part !== null) && parts.length > 0 ? parts.join(' ') : message.text();
+                                entry.consoleErrors.push(`${text}${url ? ` (${url}:${lineNumber})` : ''}`);
+                            })
+                            .catch(() => undefined),
+                    );
+                });
+                page.on('response', (response) => {
+                    if (new URL(response.url()).pathname !== '/broadcasting/auth' || response.request().method() !== 'POST') return;
+                    entry.pending.push(
+                        response
+                            .text()
+                            .then((body) => {
+                                const kid = jwtKid(body);
+                                if (kid) entry.kids.push(kid);
+                            })
+                            .catch(() => undefined),
+                    );
+                });
+            };
+            const page = await context.newPage();
+            watch(page);
             await page.goto('/');
-            await expect(page.getByTestId('connection-status')).toHaveText('connected');
-            return { context, page };
+            await expect(page.getByTestId('connection-status')).toHaveText('connected', { timeout: 10_000 });
+            const openTab = async () => {
+                const tab = await context.newPage();
+                watch(tab);
+                await tab.goto(app.chatPath);
+                await expect(tab.getByTestId('connection-status')).toHaveText('connected', { timeout: 10_000 });
+                return tab;
+            };
+            return { context, page, openTab };
         });
 
         const failures: string[] = [];
         for (const entry of tracked) {
             await Promise.all(entry.pending);
             // Leave the rooms at once instead of waiting for the connection to time out.
-            await entry.context.pages()[0]?.goto('about:blank').catch(() => undefined);
+            await Promise.all(entry.context.pages().map((page) => page.goto('about:blank').catch(() => undefined)));
             await entry.context.close();
-            // Attach only: Ably and Echo log some errors legitimately, so these never fail a test.
             if (entry.consoleErrors.length > 0) {
                 await testInfo.attach(`console errors (${entry.label})`, { body: entry.consoleErrors.join('\n'), contentType: 'text/plain' });
             }
+            const unexpected = entry.consoleErrors.filter((text) => !allowedConsoleErrors.some((pattern) => pattern.test(text)));
+            if (unexpected.length > 0) failures.push(`unexpected console errors (${entry.label}): ${unexpected.join(' | ')}`);
             if (entry.pageErrors.length > 0) failures.push(`uncaught page errors: ${entry.pageErrors.join(' | ')}`);
             const wrong = entry.kids.filter((kid) => kid !== process.env.E2E_KEY_NAME);
             if (entry.kids.length === 0 || wrong.length > 0) {
@@ -192,7 +217,7 @@ export const test = base.extend<Fixtures & TestOptions>({
             const user = createUser(name);
             const session = await openGuest(name);
             await login(session.page, user);
-            await expect(session.page.getByTestId('connection-status')).toHaveText('connected');
+            await expect(session.page.getByTestId('connection-status')).toHaveText('connected', { timeout: 10_000 });
             return { ...session, user };
         });
     },

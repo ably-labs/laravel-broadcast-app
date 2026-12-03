@@ -27,7 +27,7 @@ test('a second member sees my messages in a private room', async ({ openUser }) 
 
     await send(a.page, 'first');
     await send(a.page, 'second');
-    await expectSeenOnce([a.page, b.page], 'user', 'Alice: first', 'Alice: second');
+    await expectSeenOnce(a.page, [a.page, b.page], 'user', 'Alice: first', 'Alice: second');
 });
 
 test('a signed-in user leaves a private room', async ({ openUser }) => {
@@ -53,10 +53,12 @@ test('a signed-in user leaves a private room', async ({ openUser }) => {
     await tab(b.page, publicRoom, 'public').click();
     await tab(a.page, publicRoom, 'public').click();
     await send(b.page, 'still here');
-    await expectSeenOnce([a.page], 'broadcast', 'still here');
+    await expectSeenOnce(b.page, [a.page], 'broadcast', 'still here');
 });
 
-test("a signed-in user is told the room-name format for a room they can't join", async ({ openUser }) => {
+test("a signed-in user is told the room-name format for a room they can't join", async ({ openUser, allowConsoleErrors }) => {
+    // The broadcaster refuses these two names, so the browser logs the denied authorization.
+    allowConsoleErrors(/403 \(Forbidden\).*\/broadcasting\/auth/, /HTTP 403: Access denied.*private:(lobby|room-online)/);
     const { page } = await openUser('Alice');
     for (const room of ['lobby', 'room-online']) {
         await submitRoom(page, 'private', room);
