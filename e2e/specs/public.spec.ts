@@ -1,4 +1,4 @@
-import { test, expect, expectSeenOnce, joinPublic, leave, send, tab, uniqueRoom } from '../support/fixtures';
+import { test, expect, activePane, expectSeenOnce, joinPublic, leave, send, tab, uniqueRoom } from '../support/fixtures';
 
 test('a guest broadcasts to a public room', async ({ openGuest }) => {
     const a = await openGuest();
@@ -53,4 +53,28 @@ test('a guest who tries to join a private room is invited to register', async ({
     await expect(page.getByTestId('dialog-message')).toHaveText('You are a guest user, please sign up for joining private channels.');
     await page.getByTestId('dialog-confirm').click();
     await expect(page).toHaveURL(/\/register$/);
+});
+
+test('each room tab keeps its own draft and messages', async ({ openGuest }) => {
+    const { page } = await openGuest();
+    const [one, two] = [uniqueRoom('news'), uniqueRoom('news')];
+    await joinPublic(page, one);
+    await send(page, 'only in the first room');
+    await joinPublic(page, two);
+    await activePane(page).getByTestId('message-input').fill('draft two');
+    await expect(activePane(page).getByText('only in the first room')).toHaveCount(0);
+
+    await tab(page, one).click();
+    await expect(tab(page, one)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator(`[data-testid=pane][data-room="${two}"]`)).toBeHidden();
+    await expect(activePane(page).getByTestId('message-input')).toHaveValue('');
+    await activePane(page).getByTestId('message-input').fill('draft one');
+
+    await tab(page, two).click();
+    await expect(tab(page, two)).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator(`[data-testid=pane][data-room="${one}"]`)).toBeHidden();
+    await expect(activePane(page).getByTestId('message-input')).toHaveValue('draft two');
+    await tab(page, one).click();
+    await expect(activePane(page).getByTestId('message-input')).toHaveValue('draft one');
+    await expect(activePane(page).getByText('only in the first room')).toHaveCount(1);
 });

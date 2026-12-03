@@ -92,3 +92,23 @@ Each journey below is one test, and the test title uses the journey's wording. E
 *As a signed-in user, when I try a room I'm not allowed into, I want to be told which names are valid.*
 - Steps: A signs in and joins the private room `lobby`. Then A joins `room-online`, which is reserved.
 - Expected: each time, the dialog says "Please enter room name in the format room-1, room-2, room-3 etc. Other rooms are not accessible". No private tab remains.
+
+### 10. A signed-in user leaves a private room and joins it again
+*As a signed-in user, when I leave a private room and join it right away, I want to be back in it with my messages reaching the others once.*
+- Steps: A and B are in the same private room (B joins after A's presence has synced). A clicks "Leave room" and joins the same room again straight away. A sends a message, then B sends one.
+- Expected: B shows "A left the room" and then "A joined the room". Both show "Members in chat: 2". Each message shows exactly once on both.
+
+### 11. A user signs out and signs in as someone else in the same tab
+*As a signed-in user, when I sign out and sign in as someone else in the same tab, I want the others to see the new person and not me.*
+- Steps: Alice (A) and Bob (B) are in the same private room. A signs out from the user menu and is a connected guest on home. In the same page, A signs in as Carol and joins the same room.
+- Expected: after the sign-out B shows "Alice left the room", "Members in chat: 1" and "Online: 1". After Carol joins, B shows "Carol joined the room", a member list with Bob and Carol and not Alice, "Members in chat: 2" and "Online: 2".
+
+### 12. A signed-in user opens the same account in two tabs
+*As a signed-in user with two tabs open, I want to count as one person in rooms and in Online.*
+- Steps: A opens two tabs in the same browser context (same session cookies), and B is signed in in another browser. B joins a private room first, then both of A's tabs join it. Then A leaves the room in the first tab only.
+- Expected: B lists A once, shows "Members in chat: 2" and "Online: 2". After A leaves in one tab, B still lists A and shows "Members in chat: 2", because A's other tab is still in the room.
+
+### 13. A guest keeps a draft and messages for each room tab
+*As a guest in several rooms, I want each room tab to keep its own draft and messages.*
+- Steps: guest A joins two public rooms and broadcasts in the first. In the second, A types a draft without sending it. A switches back to the first tab and types another draft, then switches back and forth.
+- Expected: the active tab has `aria-selected=true` and the other room's pane is hidden. Each tab shows its own draft. The broadcast is only in the first room.
