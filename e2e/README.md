@@ -33,9 +33,10 @@ The run rebuilds the app's assets against the sandbox, and rebuilds them for pro
 - The sandbox key lives only in the environment of the processes that `run.mjs` starts. No file ever contains it, and it is never logged.
 - The app is configured through that environment alone: a random `APP_KEY`, `BROADCAST_CONNECTION=ably`, `ABLY_KEY`, and `ABLY_ENDPOINT=nonprod:sandbox`. It uses its own database, `database/e2e.sqlite`, which `migrate:fresh` resets before each run; your development database is not touched.
 - The app reads the sandbox endpoint in two places. On the server, `config/broadcasting.php` passes `ABLY_ENDPOINT` to the broadcaster. In the browser, the Echo setup passes `VITE_ABLY_ENDPOINT`, which is set during the build. When they are not set, both use production Ably, so the apps behave as before.
-- Every browser context checks the key. The token each context gets from `/broadcasting/auth` must have been signed with the sandbox key. If it was not, the test fails with a message saying so: the app was probably running with a configuration cache or an `.env` that overrides the environment. A context that has an uncaught page error also fails its test. Browser console errors are attached to the test report for inspection and never fail a test.
+- Every browser context checks the key. The token each context gets from `/broadcasting/auth` must have been signed with the sandbox key. If it was not, the test fails with a message saying so: the app was probably running with a configuration cache or an `.env` that overrides the environment. A context that has an uncaught page error also fails its test. Browser console errors are attached to the test report, and any console error fails the test unless the test allowed it with `allowConsoleErrors` (only the room-name format journey does, for the 403 it provokes on purpose). The Ably "suspended" error is never allowed.
 - Every app has its own port, set in its file in [`apps/`](apps) (Blade uses 18000), so the tests never talk to a development server on the usual ports. The server is always started fresh and never reused.
-- Each test uses its own users and room names, and the tests run one at a time, because the "Online" list is shared by everyone signed in to an app.
+- Waits are tight on purpose, since delivery takes about a second: 5 s for messages, presence lines, counts and dialogs, and 10 s where a fresh connection or a token-authenticated channel attach is involved (the `connected` status and "Subscribed to ..."). On CI, a test that only passes on a retry counts as failed.
+- Each test uses its own users and room names (unique across workers too: Playwright starts a new worker after a failure), and the tests run one at a time, because the "Online" list is shared by everyone signed in to an app.
 - To add an app, add its file to [`apps/`](apps): its port, the page a signed-in user lands on, and the selectors for the login form and the logout menu. The tests are the same for every app.
 
 ## What these tests cover
@@ -91,3 +92,23 @@ Each journey below is one test, and the test title uses the journey's wording. E
 *As a signed-in user, when I try a room I'm not allowed into, I want to be told which names are valid.*
 - Steps: A signs in and joins the private room `lobby`. Then A joins `room-online`, which is reserved.
 - Expected: each time, the dialog says "Please enter room name in the format room-1, room-2, room-3 etc. Other rooms are not accessible". No private tab remains.
+
+### 10. A signed-in user leaves a private room and joins it again
+*As a signed-in user, when I leave a private room and join it right away, I want to be back in it with my messages reaching the others once.*
+- Steps: A and B are in the same private room (B joins after A's presence has synced). A clicks "Leave room" and joins the same room again straight away. A sends a message, then B sends one.
+- Expected: B shows "A left the room" and then "A joined the room". Both show "Members in chat: 2". Each message shows exactly once on both.
+
+### 11. A user signs out and signs in as someone else in the same tab
+*As a signed-in user, when I sign out and sign in as someone else in the same tab, I want the others to see the new person and not me.*
+- Steps: Alice (A) and Bob (B) are in the same private room. A signs out from the user menu and is a connected guest on home. In the same page, A signs in as Carol and joins the same room.
+- Expected: after the sign-out B shows "Alice left the room", "Members in chat: 1" and "Online: 1". After Carol joins, B shows "Carol joined the room", a member list with Bob and Carol and not Alice, "Members in chat: 2" and "Online: 2".
+
+### 12. A signed-in user opens the same account in two tabs
+*As a signed-in user with two tabs open, I want to count as one person in rooms and in Online.*
+- Steps: A opens two tabs in the same browser context (same session cookies), and B is signed in in another browser. B joins a private room first, then both of A's tabs join it. Then A leaves the room in the first tab only.
+- Expected: B lists A once, shows "Members in chat: 2" and "Online: 2". After A leaves in one tab, B still lists A and shows "Members in chat: 2", because A's other tab is still in the room.
+
+### 13. A guest keeps a draft and messages for each room tab
+*As a guest in several rooms, I want each room tab to keep its own draft and messages.*
+- Steps: guest A joins two public rooms and broadcasts in the first. In the second, A types a draft without sending it. A switches back to the first tab and types another draft, then switches back and forth.
+- Expected: the active tab has `aria-selected=true` and the other room's pane is hidden. Each tab shows its own draft. The broadcast is only in the first room.
