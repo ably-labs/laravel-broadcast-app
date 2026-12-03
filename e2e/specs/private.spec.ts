@@ -27,7 +27,7 @@ test('a second member sees my messages in a private room', async ({ openUser }) 
 
     await send(a.page, 'first');
     await send(a.page, 'second');
-    await expectSeenOnce([a.page, b.page], 'user', 'Alice: first', 'Alice: second');
+    await expectSeenOnce(a.page, [a.page, b.page], 'user', 'Alice: first', 'Alice: second');
 });
 
 test('a signed-in user leaves a private room', async ({ openUser }) => {
@@ -53,10 +53,82 @@ test('a signed-in user leaves a private room', async ({ openUser }) => {
     await tab(b.page, publicRoom, 'public').click();
     await tab(a.page, publicRoom, 'public').click();
     await send(b.page, 'still here');
-    await expectSeenOnce([a.page], 'broadcast', 'still here');
+    await expectSeenOnce(b.page, [a.page], 'broadcast', 'still here');
 });
 
-test("a signed-in user is told the room-name format for a room they can't join", async ({ openUser }) => {
+test('a signed-in user leaves a private room and joins it again', async ({ openUser }) => {
+    const a = await openUser('Alice');
+    const b = await openUser('Bob');
+    const room = uniqueRoom('room');
+    await joinPrivate(a.page, room);
+    await waitForPresence(a.page);
+    await joinPrivate(b.page, room);
+    await expect(activePane(b.page).getByTestId('member-count')).toHaveText('2');
+
+    await leave(a.page);
+    await joinPrivate(a.page, room);
+
+    await expect(messages(b.page, 'status', 'Alice left the room')).toHaveCount(1);
+    await expect(messages(b.page, 'status', 'Alice joined the room')).toHaveCount(1);
+    for (const { page } of [a, b]) await expect(activePane(page).getByTestId('member-count')).toHaveText('2');
+
+    await send(a.page, 'back again');
+    await expectSeenOnce(a.page, [a.page, b.page], 'user', 'Alice: back again');
+    await send(b.page, 'welcome back');
+    await expectSeenOnce(b.page, [a.page, b.page], 'user', 'Bob: welcome back');
+});
+
+test('a user signs out and signs in as someone else in the same tab', async ({ openUser, createUser, login, logout }) => {
+    const a = await openUser('Alice');
+    const b = await openUser('Bob');
+    const room = uniqueRoom('room');
+    await joinPrivate(a.page, room);
+    await joinPrivate(b.page, room);
+    await expect(activePane(b.page).getByTestId('member-count')).toHaveText('2');
+
+    await logout(a.page);
+    await expect(messages(b.page, 'status', 'Alice left the room')).toHaveCount(1);
+    await expect(activePane(b.page).getByTestId('member-count')).toHaveText('1');
+    await expect(b.page.getByTestId('online-count')).toHaveText('1');
+    await expect(a.page.getByTestId('connection-status')).toHaveText('connected', { timeout: 10_000 });
+
+    await login(a.page, createUser('Carol'));
+    await joinPrivate(a.page, room);
+    await expect(messages(b.page, 'status', 'Carol joined the room')).toHaveCount(1);
+    const list = activePane(b.page).locator('[data-testid=member-list] li');
+    await expect(list.filter({ hasText: 'Bob' })).toHaveCount(1);
+    await expect(list.filter({ hasText: 'Carol' })).toHaveCount(1);
+    await expect(list.filter({ hasText: 'Alice' })).toHaveCount(0);
+    await expect(activePane(b.page).getByTestId('member-count')).toHaveText('2');
+    await expect(b.page.getByTestId('online-count')).toHaveText('2');
+});
+
+test('a signed-in user opens the same account in two tabs', async ({ openUser }) => {
+    const a = await openUser('Alice');
+    const secondTab = await a.openTab();
+    const b = await openUser('Bob');
+    const room = uniqueRoom('room');
+    await joinPrivate(b.page, room);
+    await waitForPresence(b.page);
+    await joinPrivate(a.page, room);
+    await joinPrivate(secondTab, room);
+
+    const list = activePane(b.page).locator('[data-testid=member-list] li');
+    await expect(activePane(b.page).getByTestId('member-count')).toHaveText('2');
+    await expect(list.filter({ hasText: 'Alice' })).toHaveCount(1);
+    await expect(b.page.getByTestId('online-count')).toHaveText('2');
+
+    await leave(a.page);
+    await expect(tab(a.page, room)).toHaveCount(0);
+    // B's list should not change, so there is nothing to wait for: give a departure time to arrive (delivery takes about a second).
+    await b.page.waitForTimeout(2_000);
+    await expect(list.filter({ hasText: 'Alice' })).toHaveCount(1);
+    await expect(activePane(b.page).getByTestId('member-count')).toHaveText('2');
+});
+
+test("a signed-in user is told the room-name format for a room they can't join", async ({ openUser, allowConsoleErrors }) => {
+    // The broadcaster refuses these two names, so the browser logs the denied authorization.
+    allowConsoleErrors(/403 \(Forbidden\).*\/broadcasting\/auth/, /HTTP 403: Access denied.*private:(lobby|room-online)/);
     const { page } = await openUser('Alice');
     for (const room of ['lobby', 'room-online']) {
         await submitRoom(page, 'private', room);

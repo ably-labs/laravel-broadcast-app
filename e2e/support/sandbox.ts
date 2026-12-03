@@ -1,6 +1,7 @@
 // Ported from ably-forks/laravel-echo packages/laravel-echo/tests/ably/setup/sandbox.ts.
 // The app is created MAU-enforced, so only identified clients can connect, which is what the v2
-// libraries are built for. Creation is retried on 50000, 50003 and 5xx errors.
+// libraries are built for. Creation is retried on 50000, 50003, 5xx errors, timeouts and network errors
+// (fetch rejects with "fetch failed" when there is no HTTP response; Echo reports those as 50000).
 const url = 'https://sandbox-rest.ably.io/apps';
 
 export interface SandboxApp {
@@ -28,14 +29,18 @@ async function request(method: string, target: string, body?: object, headers: R
     return { status: response.status, json: text ? JSON.parse(text) : undefined };
 }
 
+/** Errors that are worth another attempt: no response at all, a timeout, or a server-side failure. */
+export function isTransient(error: any): boolean {
+    const noResponse = error?.name === 'TypeError' && error?.message === 'fetch failed';
+    return noResponse || error?.name === 'TimeoutError' || error?.code === 50000 || error?.code === 50003 || (error?.statusCode ?? 0) >= 500;
+}
+
 export async function createSandboxApp(): Promise<SandboxApp> {
     for (let attempt = 1; ; attempt++) {
         try {
             return (await request('POST', url, { keys: [{}], namespaces: [], mauEnforced: true })).json;
         } catch (error: any) {
-            const transient =
-                error.code === 50000 || error.code === 50003 || (error.statusCode ?? 0) >= 500 || error.name === 'TimeoutError';
-            if (!transient || attempt >= 3) throw error;
+            if (!isTransient(error) || attempt >= 3) throw error;
             await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
         }
     }
