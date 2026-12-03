@@ -31,7 +31,8 @@ test('a guest re-joins a public room they are already in', async ({ openGuest })
     await expectSeenOnce(a.page, [a.page, b.page], 'broadcast', 'before', 'after');
 });
 
-test('a guest leaves a public room and joins it again', async ({ openGuest }) => {
+// Fails until ably-js waits for a pending detach before attaching (spec RTL4h): https://github.com/ably/ably-pubsub-js/pull/1986
+test.fixme('a guest leaves a public room and joins it again', { annotation: { type: 'issue', description: 'https://github.com/ably/ably-pubsub-js/pull/1986' } }, async ({ openGuest }) => {
     const a = await openGuest();
     const b = await openGuest();
     const room = uniqueRoom('news');
