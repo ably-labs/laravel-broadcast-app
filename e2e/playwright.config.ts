@@ -8,8 +8,12 @@ export default defineConfig<TestOptions>({
     testDir: './specs',
     workers: 1,
     retries: process.env.CI ? 2 : 0,
+    // A test that passes only on a retry is reported as a failure on CI, so an intermittent product bug cannot hide behind retries.
+    failOnFlakyTests: !!process.env.CI,
     timeout: 60_000,
-    expect: { timeout: 15_000 },
+    // Delivery takes about a second, so 5 s leaves room for a slow CI machine. Waits that include a fresh
+    // connection or a token-authenticated channel attach set 10 s themselves (see support/fixtures.ts).
+    expect: { timeout: 5_000 },
     reporter: [['list'], ['html', { open: 'never' }]],
     use: {
         trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
