@@ -18,7 +18,7 @@ Each app folder (`blade/`, `react/`, `vue/`, `svelte/`) is a separate Laravel ap
 | App                 | Stack                                                                    | Port | Guide                           |
 | ------------------- | ------------------------------------------------------------------------ | ---- | ------------------------------- |
 | [`blade/`](blade)   | Laravel 13 skeleton, Blade views and plain JavaScript, Fortify for login | 8000 | [`blade/README.md`](blade/README.md) |
-| `react/`            | Laravel React starter kit (Inertia)                                      | 8001 | Coming in a later pull request  |
+| [`react/`](react)   | Laravel React starter kit (Inertia), Fortify for login                   | 8001 | [`react/README.md`](react/README.md) |
 | `vue/`              | Laravel Vue starter kit (Inertia)                                        | 8002 | Coming in a later pull request  |
 | `svelte/`           | Laravel Svelte starter kit (Inertia)                                     | 8003 | Coming in a later pull request  |
 
