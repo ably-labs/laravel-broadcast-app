@@ -18,6 +18,8 @@ export default defineConfig<TestOptions>({
     use: {
         trace: process.env.CI ? 'on-first-retry' : 'retain-on-failure',
         screenshot: 'only-on-failure',
+        // E2E_SLOWMO=500 slows every browser action by 500 ms, which is handy for a demo with --headed or the UI.
+        launchOptions: { slowMo: Number(process.env.E2E_SLOWMO) || 0 },
     },
     projects: apps.map((app) => ({ name: app.name, use: { app, baseURL: urlFor(app) } })),
     // The server starts before any setup code runs, so run.mjs creates the sandbox key first and
