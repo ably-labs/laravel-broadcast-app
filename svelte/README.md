@@ -12,10 +12,10 @@ This app is Laravel 13 with the official Svelte starter kit, kept as generated: 
 
 Each page is a Svelte component that Laravel returns with `Inertia::render`. The app is a hybrid: server-rendered for the first paint, then a single-page app.
 
-| Step | What happens |
-|---|---|
-| 1. First visit | Laravel asks the server-side renderer for the page's HTML (server-side rendering, SSR) and sends it. |
-| 2. Hydration | The browser attaches Svelte to that HTML (hydration), so the page becomes interactive without being drawn again. |
+| Step            | What happens                                                                                                                                                |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. First visit  | Laravel asks the server-side renderer for the page's HTML (server-side rendering, SSR) and sends it.                                                        |
+| 2. Hydration    | The browser attaches Svelte to that HTML (hydration), so the page becomes interactive without being drawn again.                                            |
 | 3. Later visits | Links and forms are Inertia visits: the next page's data comes back as JSON, the page is swapped in place and the URL is updated, with no full page reload. |
 
 The first request gets real HTML, and later navigation is fast and keeps the realtime connection open.
