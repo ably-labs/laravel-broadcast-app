@@ -13,7 +13,7 @@ Demo web-chat apps that use [Ably](https://ably.com) for Laravel broadcasting, b
 
 ## The apps
 
-Each folder at the root is a separate Laravel app with the same chat features, so you can compare frontends. Open an app's README for its requirements, setup and usage.
+Each of the four app folders (`blade/`, `react/`, `vue/`, `svelte/`) is a separate Laravel app with the same chat features, so you can compare frontends. Open an app's README for its requirements, setup and usage.
 
 | App                 | Stack                                                                    | Port | Guide                           |
 | ------------------- | ------------------------------------------------------------------------ | ---- | ------------------------------- |
@@ -50,7 +50,7 @@ Every app needs an [Ably API key](https://faqs.ably.com/setting-up-and-managing-
    composer dev       # starts the app on its port
    ```
 
-Use one app per browser profile at a time: browsers don't separate cookies by port, so two apps open in the same profile can sign each other out. To try two users, or two apps, use two browsers or profiles.
+Use one app per browser profile at a time: browsers don't separate cookies by port, so two apps open in the same profile share cookies such as `XSRF-TOKEN`, and a request in one can fail with 419 Page Expired after you use the other. To try two users, or two apps, use two browsers or profiles.
 
 ## Using the apps
 
