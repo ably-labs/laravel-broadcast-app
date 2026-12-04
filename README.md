@@ -52,7 +52,7 @@ Every app needs an [Ably API key](https://faqs.ably.com/setting-up-and-managing-
 
    Each app's README also has the manual steps, and each app has a `.nvmrc` (Node 24).
 
-   If you ran `npm install` in an app folder before, restore its `package-lock.json` first (`git checkout -- package-lock.json`); see the app's README.
+   If you ran `npm install` in an app folder before, restore its `package-lock.json` first (`git checkout HEAD -- package-lock.json`); see the app's README.
 
 Use one app per browser profile at a time: browsers don't separate cookies by port, so two apps open in the same profile share cookies such as `XSRF-TOKEN`, and a request in one can fail with 419 Page Expired after you use the other. To try two users, or two apps, use two browsers or profiles.
 
