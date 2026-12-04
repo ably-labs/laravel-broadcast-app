@@ -27,6 +27,34 @@ There is nothing to put in any `.env` file: the run needs no Ably key of its own
 
 The run rebuilds the app's assets against the sandbox, and rebuilds them for production when it ends. Run it in a fresh clone or a `git worktree` if you want to keep your own build, or pass `--keep-build` to skip the final rebuild (the app then keeps pointing at the sandbox until you run `npm run build` again). The run stops if the app has a running Vite dev server (`public/hot`) or a configuration cache (`bootstrap/cache/config.php`).
 
+## Run the tests from the Playwright UI
+
+Playwright's UI mode is an interactive test runner: it lists every test, runs the ones you pick, and shows each step with a timeline and a DOM snapshot you can inspect. It is the nearest thing to the Cypress test runner and is a good way to demo the journeys.
+
+```sh
+cd e2e
+node run.mjs --apps blade --ui                     # a desktop window
+node run.mjs --apps blade --ui-port=8080           # a web page at http://localhost:8080
+node run.mjs --apps blade --ui-port=8080 --headed  # also opens real browser windows while a test runs
+E2E_SLOWMO=500 node run.mjs --apps blade --ui-port=8080 --headed   # and slows every action by 500 ms
+```
+
+1. Start it with one of the commands above. The run creates the sandbox app, resets the database and builds the assets first, which takes a minute. Then it prints `Listening on http://localhost:8080` (with `--ui` the window opens by itself).
+2. Find a test in the list on the left. Tests are grouped by file (`auth.spec.ts`, `private.spec.ts`, `public.spec.ts`) and named after the journeys in this README. The filter box narrows the list.
+3. Press the play button next to a test, a file, or the toolbar button (F5) to run everything. The "watch" eye re-runs the tests when a test file changes.
+4. Watch it. The timeline at the top and the action list show each step as it happens. Click a step to see the page before and after it, and to read the locator, the log, the console and the network calls. Every journey uses two users in two separate browser contexts,
+5. For real browser windows, start with `--headed` (see below). Each context then opens its own window, on the machine that runs the tests.
+6. Stop with Ctrl+C in the terminal (or by closing the window with `--ui`).
+
+Things to know:
+
+- `--ui` opens a window on the machine that runs the tests. `--ui-port=<port>` serves the same UI as a web page and opens it in your browser; for a live demo, use that or `--ui` on the presenting machine. `--ui-host=0.0.0.0` makes the page reachable from the network, and anyone who can reach it can run code on your machine, so only use it on a network you trust. UI mode has no "Show browser" switch in Playwright 1.65; `--headed` is how you get real windows.
+- Stopping cleans up like a normal run: the sandbox app is deleted, the app server is stopped, and the assets are rebuilt for production unless you passed `--keep-build`. The sandbox app lives for the whole session, so there is no time limit on the session.
+- Use one app at a time. With `--apps blade,svelte --ui` the second app's UI only starts after you stop the first one.
+- The tests run one at a time, because the "Online" list is shared by everyone signed in to an app. The two leave-and-rejoin journeys are marked as skipped (`fixme`) until [the ably-js issue](https://github.com/ably/ably-pubsub-js/issues/361) is fixed.
+- `--debug` and the other Playwright options go through as well, for example `--grep`.
+- After the session, open the HTML report with `npx playwright show-report`.
+
 ## How it works
 
 - `run.mjs` creates one Ably sandbox app per app and run, and deletes it at the end, also when you stop the run with Ctrl+C. The app is MAU-enforced, which means only identified clients can connect; that is what the v2 libraries are built for. Guests still connect, because the broadcaster gives every guest a client id.
