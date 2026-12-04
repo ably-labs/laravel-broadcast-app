@@ -58,7 +58,7 @@ php artisan config:show broadcasting
 
 `.env.example` already sets the app's URL and port (`APP_URL`, `SERVER_PORT=8003`). Keep the key on the server: the browser only gets short-lived tokens from `/broadcasting/auth`.
 
-Optional broadcaster settings are in `.env.example`, commented out, with their defaults: `ABLY_TOKEN_EXPIRY`, `ABLY_DISABLE_PUBLIC_CHANNELS`, `ABLY_SYNC_SERVER_TIME` and `ABLY_GUEST_ID_PREFIX`. Leave `ABLY_ENDPOINT` and `VITE_ABLY_ENDPOINT` unset: they only point the app at the Ably sandbox for the [browser tests](#10-browser-tests-for-this-app).
+Optional broadcaster settings are in `.env.example`, commented out, with their defaults: `ABLY_TOKEN_EXPIRY`, `ABLY_DISABLE_PUBLIC_CHANNELS`, `ABLY_SYNC_SERVER_TIME` and `ABLY_GUEST_ID_PREFIX`. `ABLY_ENDPOINT` and `VITE_ABLY_ENDPOINT` are optional. Leave them unset to use Ably's default production endpoint, or set both to the same value to use a custom endpoint, such as a dedicated cluster or your own domain ([Ably docs](https://ably.com/docs/platform/account/enterprise-customization)). `VITE_ABLY_ENDPOINT` is compiled into the JavaScript, so rebuild (`npm run build`, or `npm run build:ssr` for the SSR build) after changing it. This demo does not configure Ably's fallback hosts for custom domains (see [ably/laravel-broadcaster#89](https://github.com/ably/laravel-broadcaster/issues/89)). The [browser tests](#10-browser-tests-for-this-app) set both to the Ably sandbox themselves.
 
 Don't run `php artisan install:broadcasting --ably`: it sets up Laravel's Pusher-compatible Ably driver, which this Echo doesn't use, and it edits `.env`. The app wires the broadcaster by hand instead.
 
