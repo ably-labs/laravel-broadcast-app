@@ -6,10 +6,12 @@ The Laravel 13 Vue app of this demo: the official Vue starter kit, kept as gener
 
 - PHP 8.3 or later with the `pdo_sqlite` extension, and Composer 2. The app requires `^8.3` (`composer.json`); 8.3, 8.4 and 8.5 are tested.
 - Laravel 13 (`laravel/framework` `^13.17`). Composer installs it.
-- Node.js `^22.18.0`, `^24.11.0` or `>=26.0.0`, with npm. This is the range of the starter kit's build tool, Vite+ (the `engines` field of `vite-plus`, in `node_modules/vite-plus/package.json`; the app's own `package.json` has none); Node 23 and 25 are not supported.
+- Node.js 24 (the version in `.nvmrc`; with nvm, run `nvm install` once in this folder (it installs and switches to the latest Node 24), then `nvm use` in each new terminal) or another supported version (`^22.18.0`, `^24.11.0` or `>=26.0.0`), with npm. This is the range of the starter kit's build tool, Vite+ (the `engines` field of `vite-plus`, in `node_modules/vite-plus/package.json`; the app's own `package.json` has none); Node 23 and 25 are not supported.
 - An [Ably API key](https://faqs.ably.com/setting-up-and-managing-api-keys).
 
 ## 2. Set up
+
+Quick start: `composer setup`, then configure Ably (step 3), then `composer dev` (step 4).
 
 From the repository root:
 
@@ -18,7 +20,26 @@ cd vue
 composer setup
 ```
 
-`composer setup` runs, in order: `composer install`; copy `.env.example` to `.env` if there is no `.env`; `php artisan key:generate`; `php artisan migrate --force` (this also creates the SQLite database file); `npm install`; and `npm run build`.
+`composer setup` runs, in order: `composer install`; copy `.env.example` to `.env` if there is no `.env`; `php artisan key:generate`; `php artisan migrate --force` (this also creates the SQLite database file); `npm ci`; and `npm run build`.
+
+`composer setup` installs the JavaScript packages with `npm ci`, which installs exactly what `package-lock.json` lists and never changes it. To add packages later, use npm 10, or npm 11.6.3 or later: npm 11.6.2 rewrites `package-lock.json` (see [Troubleshooting](#11-troubleshooting)).
+
+### Manual setup
+
+To run the steps yourself, in this folder:
+
+```sh
+composer install
+cp .env.example .env   # skip if you already have a .env
+php artisan key:generate
+php artisan migrate
+npm ci
+npm run build
+```
+
+The first `php artisan migrate` asks whether to create `database/database.sqlite`, because it does not exist yet: answer yes. (`composer setup` creates it without asking, because it runs `migrate --force`.)
+
+Then configure Ably (step 3) and run the app in two terminals: `php artisan serve` and `npm run dev`. No queue worker is needed for the chat (see [Run in production](#5-run-in-production)).
 
 ## 3. Configure Ably
 
@@ -152,6 +173,7 @@ See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds thi
 
 ## 11. Troubleshooting
 
+- **`Cannot find package` (imported from `@laravel/multiplex`) when `composer dev` starts**: npm 11.6.2's `npm install` rewrites `package-lock.json` and drops a package that `@laravel/multiplex` needs (`@laravel/multiplex` is the tool behind `composer dev`; this app itself doesn't use React). In this folder, run `git checkout -- package-lock.json`, delete the `node_modules` folder, then run `npm ci` and `npm run build`. To avoid it, update npm (`npm install -g npm@latest`) or use the latest Node 22, 24 or 26 release: npm 11.6.2 ships with Node 25.0 to 25.3 and with Node 24.11.1 to 24.13.0.
 - **`npm run build` or `npm run dev` is rejected**: check `node --version`. The build tool (Vite+) needs Node 22.18 or later in the 22 line, 24.11 or later in the 24 line, or Node 26 or later; Node 23 and 25 are not supported (see Requirements).
 - **The Ably key or the broadcaster is not picked up**: the configuration is probably cached. Run `php artisan config:clear`, and check `php artisan config:show broadcasting`.
 - **Pages load no styles or scripts after the dev server stopped**: delete `public/hot`.
