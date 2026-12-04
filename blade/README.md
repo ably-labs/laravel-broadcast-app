@@ -6,7 +6,7 @@ The Laravel 13 Blade app of this demo: the Laravel skeleton with Blade views and
 
 - PHP 8.3 or later with the `pdo_sqlite` extension, and Composer 2. The app requires `^8.3` (`composer.json`); 8.3, 8.4 and 8.5 are tested.
 - Laravel 13 (`laravel/framework` `^13.17`). Composer installs it.
-- Node.js 22.13 or later, with npm. This app uses plain Vite, not Vite+, so there is no upper limit; the lower limit comes from Vite 8 and from `@laravel/multiplex`, which `composer dev` uses to run its processes (Node 23.0 to 23.4 are too old).
+- Node.js 22.13 or later, with npm. This app uses plain Vite, not Vite+, so there is no upper limit; the lower limit (22.13) comes from `@laravel/multiplex`, which `composer dev` uses to run its processes; Vite 8 itself needs 22.12 or later.
 - An [Ably API key](https://faqs.ably.com/setting-up-and-managing-api-keys).
 
 ## 2. Set up
@@ -108,7 +108,7 @@ Signing in, registering and signing out are ordinary form posts followed by a fu
 
 ## 10. Browser tests for this app
 
-The Playwright tests in [`../e2e`](../e2e) run the chat journeys against this app with a temporary Ably sandbox app, so they need no Ably key:
+The Playwright tests in [`../e2e`](../e2e) run the chat journeys against this app with a temporary Ably sandbox app, so they need no Ably key. Set the app up first (step 2). The run stops if the app has a running Vite dev server (`public/hot`) or a cached configuration (`bootstrap/cache/config.php`); see the [browser test README](../e2e/README.md).
 
 ```sh
 cd ../e2e
@@ -124,5 +124,5 @@ See [`../e2e/README.md`](../e2e/README.md) for the details.
 - **`npm run build` or `composer dev` is rejected, or the Vite process fails to start**: check `node --version`. This app needs Node 22.13 or later (see Requirements).
 - **The Ably key or the broadcaster is not picked up**: the configuration is probably cached. Run `php artisan config:clear`, and check `php artisan config:show broadcasting`.
 - **Pages load no styles or scripts after the dev server stopped**: delete `public/hot`.
-- **The port is in use**: `php artisan serve` tries the next ports and prints the one it uses; change `SERVER_PORT` in `.env` to pick another.
+- **The port is in use**: another process is using the app's port. Because `SERVER_PORT` is set in `.env`, `php artisan serve` does not pick another port by itself: stop the other process, or change `SERVER_PORT` (and `APP_URL`) in `.env`.
 - **No log viewer in `composer dev`**: Pail only starts where PHP has the `pcntl` extension. The app works without it; read `storage/logs/laravel.log` instead.
