@@ -171,7 +171,7 @@ npx playwright install chromium
 node run.mjs --apps react
 ```
 
-See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds this app's assets with `npm run build` when it ends (unless you pass `--keep-build`); the server-side rendering bundle in `bootstrap/ssr` is left as it was.
+See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds this app's assets with `npm run build` when it ends (unless you pass `--keep-build`); the server-side rendering bundle in `bootstrap/ssr` is left as it was. To watch and run the tests interactively, add `--ui` (see [Run the tests from the Playwright UI](../e2e/README.md#run-the-tests-from-the-playwright-ui)).
 
 ## 11. Troubleshooting
 
