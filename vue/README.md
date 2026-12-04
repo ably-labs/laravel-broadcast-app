@@ -1,8 +1,100 @@
 # Chat app: Vue
 
-The Laravel 13 Vue app of this demo. See the [root README](../README.md) for how to set it up and run it.
+The Laravel 13 Vue app of this demo: the official Vue starter kit, kept as generated, with Inertia 3, Fortify for sign-in and Ably's Laravel Echo adapter (`@ably/laravel-echo-vue`). It runs at http://127.0.0.1:8002. For the other apps and the repository layout, see the [root README](../README.md).
 
-## How this app works
+## 1. Requirements
+
+- PHP 8.3 or later with the `pdo_sqlite` extension, and Composer 2. The app requires `^8.3` (`composer.json`); 8.3, 8.4 and 8.5 are tested.
+- Laravel 13 (`laravel/framework` `^13.17`). Composer installs it.
+- Node.js `^22.18.0`, `^24.11.0` or `>=26.0.0`, with npm. This is the range of the starter kit's build tool, Vite+ (`engines` in its `package.json`); Node 23 and 25 are not supported.
+- An [Ably API key](https://faqs.ably.com/setting-up-and-managing-api-keys).
+
+## 2. Set up
+
+From the repository root:
+
+```sh
+cd vue
+composer setup
+```
+
+`composer setup` runs, in order: `composer install`; copy `.env.example` to `.env` if there is no `.env`; `php artisan key:generate`; `php artisan migrate --force` (this also creates the SQLite database file); `npm install`; and `npm run build`.
+
+## 3. Configure Ably
+
+In `.env`, set your key and switch broadcasting to Ably. `.env.example` ships with `BROADCAST_CONNECTION=log`, because the Ably broadcaster can't start without a key:
+
+```dotenv
+BROADCAST_CONNECTION=ably
+ABLY_KEY=ROOT_API_KEY_COPIED_FROM_ABLY_WEB_DASHBOARD
+```
+
+Then check that the default connection is `ably`:
+
+```sh
+php artisan config:show broadcasting
+```
+
+`.env.example` already sets the app's URL and port (`APP_URL`, `SERVER_PORT=8002`). Keep the key on the server: the browser only gets short-lived tokens from `/broadcasting/auth`.
+
+Optional broadcaster settings are in `.env.example`, commented out, with their defaults: `ABLY_TOKEN_EXPIRY`, `ABLY_DISABLE_PUBLIC_CHANNELS`, `ABLY_SYNC_SERVER_TIME` and `ABLY_GUEST_ID_PREFIX`. Leave `ABLY_ENDPOINT` and `VITE_ABLY_ENDPOINT` unset: they only point the app at the Ably sandbox for the [browser tests](#10-browser-tests-for-this-app).
+
+Don't run `php artisan install:broadcasting --ably`: it sets up Laravel's Pusher-compatible Ably driver, which this Echo doesn't use, and it edits `.env`. The app wires the broadcaster by hand instead.
+
+## 4. Run in development
+
+```sh
+composer dev
+```
+
+This runs `php artisan dev`, which starts the web server (`php artisan serve`, on `SERVER_PORT`), the queue worker (`queue:listen`), Pail (the log viewer, only where PHP has the `pcntl` extension) and `npm run dev` (the Vite dev server, which also renders pages on the server in development). Open http://127.0.0.1:8002.
+
+Alternatively, run `php artisan serve` and `npm run dev` in two terminals.
+
+## 5. Run in production
+
+1. Build the assets with server-side rendering: `npm run build:ssr`. (`npm run build` builds without it.)
+2. Serve the app with a web server, or with `php artisan serve`.
+3. Start the SSR renderer, a Node process, next to the web server:
+
+    ```sh
+    php artisan inertia:start-ssr
+    ```
+
+    It listens at http://127.0.0.1:13714, the URL in `config/inertia.php`. If it is not running, Laravel sends the page without server HTML and the browser renders it, so the app still works.
+
+A queue worker is not needed for the chat: the message events are `ShouldBroadcastNow`, so they are sent at once (`app/Events`).
+
+## 6. Users and sign-in
+
+- Guests use `/`. Signed-in users use `/dashboard`, which needs a verified email address.
+- Run `php artisan db:seed` to create a verified user, `test@example.com` with the password `password`.
+- To create a second verified user, run:
+
+    ```sh
+    php artisan tinker --execute "App\Models\User::factory()->create(['name' => 'B', 'email' => 'b@example.com'])"
+    ```
+
+    The password is `password`.
+
+- Or register on `/register`: the verification link is written to `storage/logs/laravel.log` (the app uses `MAIL_MAILER=log`). Open that link to verify the address.
+
+## 7. Stop and reset
+
+- Press Ctrl+C in the terminal that runs `composer dev`.
+- To reset the database, run `php artisan migrate:fresh --seed`.
+- If the configuration was ever cached (`php artisan config:cache` or `optimize`), run `php artisan config:clear` after editing `.env`, otherwise the old values stay in use.
+- If the Vite dev server was stopped abruptly, delete `public/hot`: while it exists, pages keep loading assets from the stopped dev server.
+
+## 8. Tips for testing by hand
+
+- Use two browser profiles (or two browsers) for two users: a profile has one session per site, and browsers don't separate cookies by port.
+- Create a second user as described in [Users and sign-in](#6-users-and-sign-in).
+- To see the token renewed, set `ABLY_TOKEN_EXPIRY=60` in `.env` and run `php artisan config:clear`, then watch the app stay connected.
+- To see the reconnection, set the network to offline in the browser's DevTools: the status goes to reconnecting, and back to connected when you go online.
+- Private room names must look like `room-<id>` (for example `room-1`), as authorized in `routes/channels.php`.
+
+## 9. How this app works
 
 ### Overview
 
@@ -39,3 +131,24 @@ Signing in (it lands on `/dashboard`), registering and signing out (it goes back
 - In development, `composer dev` runs the web server, the queue worker, a log viewer (Pail, where supported) and Vite. Vite also renders pages on the server, so there is nothing else to start.
 - In production, run `npm run build:ssr`, then `php artisan inertia:start-ssr` (a Node process) next to the web server.
 - If the renderer can't be reached, Laravel sends the page without server HTML and the browser renders it, so the app still works.
+
+## 10. Browser tests for this app
+
+The Playwright tests in [`../e2e`](../e2e) run the chat journeys against this app with a temporary Ably sandbox app, so they need no Ably key:
+
+```sh
+cd ../e2e
+npm ci
+npx playwright install chromium
+node run.mjs --apps vue
+```
+
+See [`../e2e/README.md`](../e2e/README.md) for the details.
+
+## 11. Troubleshooting
+
+- **`npm run build` or `npm run dev` is rejected**: check `node --version`. The build tool needs Node 22.18 or later, and not Node 23 or 25 (see Requirements).
+- **The Ably key or the broadcaster is not picked up**: the configuration is probably cached. Run `php artisan config:clear`, and check `php artisan config:show broadcasting`.
+- **Pages load no styles or scripts after the dev server stopped**: delete `public/hot`.
+- **The port is in use**: `php artisan serve` tries the next ports and prints the one it uses; change `SERVER_PORT` in `.env` to pick another.
+- **No log viewer in `composer dev`**: Pail only starts where PHP has the `pcntl` extension. The app works without it; read `storage/logs/laravel.log` instead.
