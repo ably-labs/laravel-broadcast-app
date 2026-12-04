@@ -6,7 +6,7 @@ The Laravel 13 Blade app of this demo: the Laravel skeleton with Blade views and
 
 - PHP 8.3 or later with the `pdo_sqlite` extension, and Composer 2. The app requires `^8.3` (`composer.json`); 8.3, 8.4 and 8.5 are tested.
 - Laravel 13 (`laravel/framework` `^13.17`). Composer installs it.
-- Node.js 22.13 or later, with npm. This app uses plain Vite, not Vite+, so there is no upper limit; the lower limit (22.13) comes from `@laravel/multiplex`, which `composer dev` uses to run its processes; Vite 8 itself needs 22.12 or later.
+- Node.js 22.13 or later, with npm. This app uses plain Vite, not Vite+, so there is no upper limit; the lower limit (22.13) comes from `@laravel/multiplex`, which `composer dev` uses to run its processes; the Echo packages need Node 22 or later.
 - An [Ably API key](https://faqs.ably.com/setting-up-and-managing-api-keys).
 
 ## 2. Set up
@@ -53,7 +53,14 @@ Alternatively, run `php artisan serve` and `npm run dev` in two terminals.
 
 ## 5. Run in production
 
-This app has no server-side rendering, so there is no SSR process to run. Build the assets with `npm run build`, then serve the app with a web server, or with `php artisan serve`. A queue worker is not needed for the chat: the message events are `ShouldBroadcastNow`, so they are sent at once (`app/Events`).
+This app has no server-side rendering, so there is no SSR process to run.
+
+1. Stop `composer dev` and delete `public/hot` if it is still there: while it exists, Laravel loads assets from the stopped Vite server.
+2. In `.env`, set `APP_ENV=production` and `APP_DEBUG=false`.
+3. Build the assets with `npm run build`.
+4. Serve the app with a web server, or with `php artisan serve`.
+
+A queue worker is not needed for the chat: the message events are `ShouldBroadcastNow`, so they are sent at once (`app/Events`).
 
 ## 6. Users and sign-in
 
@@ -72,6 +79,7 @@ This app has no server-side rendering, so there is no SSR process to run. Build 
 ## 7. Stop and reset
 
 - Press Ctrl+C in the terminal that runs `composer dev`.
+- In production, press Ctrl+C in the terminal running the web server.
 - To reset the database, run `php artisan migrate:fresh --seed`.
 - If the configuration was ever cached (`php artisan config:cache` or `optimize`), run `php artisan config:clear` after editing `.env`, otherwise the old values stay in use.
 - If the Vite dev server was stopped abruptly, delete `public/hot`: while it exists, pages keep loading assets from the stopped dev server.
@@ -80,7 +88,7 @@ This app has no server-side rendering, so there is no SSR process to run. Build 
 
 - Use two browser profiles (or two browsers) for two users: a profile has one session per site, and browsers don't separate cookies by port.
 - Create a second user as described in [Users and sign-in](#6-users-and-sign-in).
-- To see the token renewed, set `ABLY_TOKEN_EXPIRY=60` in `.env` and run `php artisan config:clear`, then watch the app stay connected.
+- To see the token renewed, set `ABLY_TOKEN_EXPIRY=60` in `.env` and run `php artisan config:clear`, then reload the page and watch the Network tab in DevTools: a new `/broadcasting/auth` request is made about every minute while the status stays connected.
 - To see the reconnection, set the network to offline in the browser's DevTools: the status goes to reconnecting, and back to connected when you go online.
 - Private room names must look like `room-<id>` (for example `room-1`), as authorized in `routes/channels.php`.
 
@@ -117,7 +125,7 @@ npx playwright install chromium
 node run.mjs --apps blade
 ```
 
-See [`../e2e/README.md`](../e2e/README.md) for the details.
+See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds this app's assets.
 
 ## 11. Troubleshooting
 
