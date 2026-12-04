@@ -50,10 +50,10 @@ Things to know:
 
 - `--ui` opens a window on the machine that runs the tests. `--ui-port=<port>` serves the same UI as a web page and opens it in your browser; for a live demo, use that or `--ui` on the presenting machine. `--ui-host=0.0.0.0` makes the page reachable from the network, and anyone who can reach it can run code on your machine, so only use it on a network you trust. UI mode has no "Show browser" switch in Playwright 1.65; `--headed` is how you get real windows.
 - Stopping cleans up like a normal run: the sandbox app is deleted, the app server is stopped, and the assets are rebuilt for production unless you passed `--keep-build`. The sandbox app lives for the whole session, so there is no time limit on the session.
-- Use one app at a time. With `--apps blade,svelte --ui` the second app's UI only starts after you stop the first one.
+- Use one app at a time. With `--apps blade,svelte --ui` the second app's UI only opens after you close the first app's window; Ctrl+C stops the whole run.
 - The tests run one at a time, because the "Online" list is shared by everyone signed in to an app. The two leave-and-rejoin journeys are marked as skipped (`fixme`) until [the ably-js issue](https://github.com/ably/ably-pubsub-js/issues/361) is fixed.
 - `--debug` and the other Playwright options go through as well, for example `--grep`.
-- After the session, open the HTML report with `npx playwright show-report`.
+- After the session, `npx playwright show-report` opens the HTML report of the last run you started in the UI (each run replaces it).
 
 ## How it works
 
@@ -138,7 +138,7 @@ Each journey below is one test, and the test title uses the journey's wording. E
 - Steps: A opens two tabs in the same browser context (same session cookies), and B is signed in in another browser. B joins a private room first, then both of A's tabs join it. Then A leaves the room in the first tab only.
 - Expected: B lists A once, shows "Members in chat: 2" and "Online: 2". After A leaves in one tab, B still lists A and shows "Members in chat: 2", because A's other tab is still in the room.
 
-### 13. A guest keeps a draft and messages for each room tab
+### 13. Each room tab keeps its own draft and messages
 *As a guest in several rooms, I want each room tab to keep its own draft and messages.*
 - Steps: guest A joins two public rooms and broadcasts in the first. In the second, A types a draft without sending it. A switches back to the first tab and types another draft, then switches back and forth.
 - Expected: the active tab has `aria-selected=true` and the other room's pane is hidden. Each tab shows its own draft. The broadcast is only in the first room.
