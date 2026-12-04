@@ -65,7 +65,7 @@ Alternatively, run `php artisan serve` and `npm run dev` in two terminals.
 
     It listens at http://127.0.0.1:13714, the URL in `config/inertia.php`. If it is not running, Laravel sends the page without server HTML and the browser renders it, so the app still works.
 
-With `APP_ENV=production` the starter kit requires strong passwords on `/register` (12 or more characters, mixed case, a number and a symbol, and not found in a known data breach) and blocks destructive database commands such as `php artisan migrate:fresh`. To go back to development, set `APP_ENV=local` and `APP_DEBUG=true` again.
+With `APP_ENV=production` the starter kit requires strong passwords for new passwords (on `/register` and when resetting or changing one) (12 or more characters, mixed case, a number and a symbol, and not found in a known data breach) and blocks destructive database commands such as `php artisan migrate:fresh`. To go back to development, set `APP_ENV=local` and `APP_DEBUG=true` again.
 
 A queue worker is not needed for the chat: the message events are `ShouldBroadcastNow`, so they are sent at once (`app/Events`).
 
@@ -86,7 +86,7 @@ A queue worker is not needed for the chat: the message events are `ShouldBroadca
 ## 7. Stop and reset
 
 - Press Ctrl+C in the terminal that runs `composer dev`.
-- In production, press Ctrl+C in the terminals running `php artisan serve` and `php artisan inertia:start-ssr` (or run `php artisan inertia:stop-ssr`), or stop your web server.
+- In production, stop the web server (Ctrl+C in the terminal running `php artisan serve`, or stop your own server) and the SSR renderer (Ctrl+C in its terminal, or `php artisan inertia:stop-ssr`).
 - To reset the database, run `php artisan migrate:fresh --seed` (with `APP_ENV=local`; the starter kit blocks it in production).
 - If the configuration was ever cached (`php artisan config:cache` or `optimize`), run `php artisan config:clear` after editing `.env`, otherwise the old values stay in use.
 - If the Vite dev server was stopped abruptly, delete `public/hot`: while it exists, pages keep loading assets from the stopped dev server.
@@ -148,7 +148,7 @@ npx playwright install chromium
 node run.mjs --apps react
 ```
 
-See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds this app's assets with `npm run build` when it ends; the server-side rendering bundle in `bootstrap/ssr` is left as it was.
+See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds this app's assets with `npm run build` when it ends (unless you pass `--keep-build`); the server-side rendering bundle in `bootstrap/ssr` is left as it was.
 
 ## 11. Troubleshooting
 
