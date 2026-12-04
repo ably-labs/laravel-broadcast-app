@@ -150,7 +150,7 @@ npx playwright install chromium
 node run.mjs --apps blade
 ```
 
-See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds this app's assets.
+See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds this app's assets. To watch and run the tests interactively, add `--ui` (see [Run the tests from the Playwright UI](../e2e/README.md#run-the-tests-from-the-playwright-ui)).
 
 ## 11. Troubleshooting
 

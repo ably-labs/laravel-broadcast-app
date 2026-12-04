@@ -73,7 +73,7 @@ cd e2e
 node run.mjs --apps blade
 ```
 
-See [`e2e/README.md`](e2e/README.md) for the one-time setup and all the options.
+See [`e2e/README.md`](e2e/README.md) for the one-time setup and all the options. Add `--ui` to run the tests from the Playwright UI (see [Run the tests from the Playwright UI](e2e/README.md#run-the-tests-from-the-playwright-ui)).
 
 ## Pre-release packages
 
