@@ -65,7 +65,7 @@ Alternatively, run `php artisan serve` and `npm run dev` in two terminals.
 
     It listens at http://127.0.0.1:13714, the URL in `config/inertia.php`. If it is not running, Laravel sends the page without server HTML and the browser renders it, so the app still works.
 
-With `APP_ENV=production` the starter kit requires strong passwords for new passwords (on `/register` and when resetting or changing one) (12 or more characters, mixed case, a number and a symbol, and not found in a known data breach) and blocks destructive database commands such as `php artisan migrate:fresh`. To go back to development, set `APP_ENV=local` and `APP_DEBUG=true` again.
+With `APP_ENV=production` the starter kit changes two things. Every new password (on `/register`, and when a password is reset or changed) must have 12 or more characters, mixed case, a number and a symbol, and must not appear in a known data breach. And destructive database commands such as `php artisan migrate:fresh` are blocked. To go back to development, set `APP_ENV=local` and `APP_DEBUG=true` again.
 
 A queue worker is not needed for the chat: the message events are `ShouldBroadcastNow`, so they are sent at once (`app/Events`).
 
