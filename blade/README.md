@@ -20,6 +20,8 @@ cd blade
 composer setup
 ```
 
+If you ran `npm install` (or an older `composer setup`) in this folder before, check that `package-lock.json` is unchanged first: `git status package-lock.json` should print nothing for it. If it is listed as modified, restore it with `git checkout -- package-lock.json` before running `composer setup`.
+
 `composer setup` runs, in order: `composer install`; copy `.env.example` to `.env` if there is no `.env`; `php artisan key:generate`; `php artisan migrate --force` (this also creates the SQLite database file); `npm ci --ignore-scripts`; and `npm run build`.
 
 `composer setup` installs the JavaScript packages with `npm ci`, which installs exactly what `package-lock.json` lists and never changes it. To add packages later, use npm 10, or npm 11.6.3 or later: npm 11.6.2 rewrites `package-lock.json` (see [Troubleshooting](#11-troubleshooting)).
@@ -152,7 +154,7 @@ See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds thi
 
 ## 11. Troubleshooting
 
-- **`Cannot find package 'react'` when `composer dev` starts**: npm 11.6.2's `npm install` rewrites `package-lock.json` and drops a package that `@laravel/multiplex` needs (`@laravel/multiplex` is the tool behind `composer dev`; this app itself doesn't use React). In this folder, run `git checkout -- package-lock.json`, delete the `node_modules` folder, then run `npm ci --ignore-scripts` and `npm run build`. To avoid it, update npm (`npm install -g npm@latest`) or use the latest Node 22, 24 or 26 release: npm 11.6.2 ships with Node 25.0 to 25.3 and with Node 24.11.1 to 24.13.0.
+- **`Cannot find package 'react'` when `composer dev` starts**: npm 11.6.2's `npm install` rewrites `package-lock.json` and drops a package that `@laravel/multiplex` needs (`@laravel/multiplex` is the tool behind `composer dev`; this app itself doesn't use React). `npm ci` installs whatever `package-lock.json` says, so a lockfile that npm 11.6.2 already damaged must be restored first: `git status package-lock.json` shows whether it was modified. In this folder, run `git checkout -- package-lock.json`, delete the `node_modules` folder, then run `npm ci --ignore-scripts` and `npm run build`. To avoid it, update npm (`npm install -g npm@latest`) or use the latest Node 22, 24 or 26 release: npm 11.6.2 ships with Node 25.0 to 25.3 and with Node 24.11.1 to 24.13.0.
 - **`npm run build` or `composer dev` is rejected, or the Vite process fails to start**: check `node --version`. This app needs Node 22.13 or later (see Requirements).
 - **The Ably key or the broadcaster is not picked up**: the configuration is probably cached. Run `php artisan config:clear`, and check `php artisan config:show broadcasting`.
 - **Pages load no styles or scripts after the dev server stopped**: delete `public/hot`.
