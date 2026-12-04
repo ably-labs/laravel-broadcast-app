@@ -1,85 +1,92 @@
-# Chat app using Ably Broadcaster+Echo
+# Chat apps using Ably Broadcaster + Echo
 
-Demo web-chat app using Ably Broadcaster+Echo based on laravel.
+Demo web-chat apps that use [Ably](https://ably.com) for Laravel broadcasting, built on Laravel 13. The server side uses [ably/laravel-broadcaster](https://github.com/ably/laravel-broadcaster) and the browser uses Ably's [Laravel Echo](https://github.com/ably-forks/laravel-echo).
 
 ## Features
-* Public chat rooms for a guest user.
-* Laravel built-in user authentication (registration + login).
-* Private chat rooms with presence for authenticated users.
-* Typing indicator for private rooms.
-* Join multiple rooms simultaneously.
 
-## Requirements
-1. PHP 8.2. PHP 8.3 and later are not supported, because the locked Laravel 8 dependencies (`nette/schema`, `nette/utils`) require PHP below 8.3.
-2. Node.js >= 22.
+- Public chat rooms, for guests and signed-in users. Messages are published through Laravel, which broadcasts them to Ably.
+- Registration and login.
+- Private chat rooms for signed-in users, with client-to-client messages, a typing indicator and presence (who is in the room).
+- An "Online" count of the signed-in users on the page.
+- Several rooms open at once, one tab each.
+- The live connection status, and token renewal through `/broadcasting/auth`.
 
-## Setup
-> Note - To quickly run the app without installing dependencies explicitly, check [Run Using Docker](#run-using-docker).
+## The apps
 
-1. Clone the repository.
-```
-  git clone https://github.com/ably-labs/laravel-broadcast-app
-```
-2. Create the `.env` file in the project root. Copy contents from `.env.example` into `.env`.
-3. Set [ABLY_KEY](https://faqs.ably.com/setting-up-and-managing-api-keys) in .env file .
-```
-  ABLY_KEY=ROOT_API_KEY_COPIED_FROM_ABLY_WEB_DASHBOARD
-```
-   Guests (visitors who are not logged in) always get a guest client ID, with nothing to configure, also on Ably accounts billed by monthly active users (MAU). To change its prefix, set `ABLY_GUEST_ID_PREFIX` (default `guest:`).
-4. Install dependencies.
-```
-  composer install
-  npm install
-```
-5. Generate application encryption key.
-```
-  php artisan key:generate
-```
-6. Create simple sqlite db file.
-```
-  touch database/database.sqlite // On linux
-  New-Item database\\database.sqlite -type file // On windows poweshell
-```
-7. Run all of db migrations.
-```
-  php artisan migrate
-```
-8. Start laravel backend server.
-```
-  php artisan serve 
-```
-9. Start UI server in watch/hot-reloading mode.
-```
-  npm run watch
-```
-10. Access the web app via http://127.0.0.1:8000.
+Each app folder (`blade/`, `react/`, `vue/`, `svelte/`) is a separate Laravel app with the same chat features, so you can compare frontends. Open an app's README for its requirements, setup and usage.
 
-## Run Using Docker
+| App                 | Stack                                                                    | Port | Guide                           |
+| ------------------- | ------------------------------------------------------------------------ | ---- | ------------------------------- |
+| [`blade/`](blade)   | Laravel 13 skeleton, Blade views and plain JavaScript, Fortify for login | 8000 | [`blade/README.md`](blade/README.md) |
+| `react/`            | Laravel React starter kit (Inertia)                                      | 8001 | Coming in a later pull request  |
+| `vue/`              | Laravel Vue starter kit (Inertia)                                        | 8002 | Coming in a later pull request  |
+| `svelte/`           | Laravel Svelte starter kit (Inertia)                                     | 8003 | Coming in a later pull request  |
 
-1. Clone the repo. and set [ABLY_KEY](https://faqs.ably.com/setting-up-and-managing-api-keys) as mentioned in step 2 and 3 of [SETUP](#setup).
-2. Start the app/docker-services using following command.
-```
-   docker-compose up
-```
-3. Access the web app via http://127.0.0.1:8000.
-4. To stop the app/docker-services, run following command in a new terminal.
-```
-   docker-compose down
+Each app uses its own Echo package: `@ably/laravel-echo` for Blade, and the adapter `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` or `@ably/laravel-echo-svelte` for the starter kits.
+
+## Repo layout
+
+- `blade/`, `react/`, `vue/`, `svelte/`: the apps, as in the table above.
+- [`e2e/`](e2e): Playwright browser tests that run against all the apps.
+- [`vendor-local/`](vendor-local): the pre-release Echo packages the apps install (see [Pre-release packages](#pre-release-packages)).
+- `docs/`: the screenshots below.
+- `.github/`: the CI workflows.
+
+The files directly at the root (`app/`, `config/`, `resources/`, `composer.json`, `package.json`, ...) are the previous Laravel 8 version of the demo. They are still here while the migration is in progress and will be removed; they are not needed to run the apps above.
+
+## Your Ably account and key
+
+Every app needs an [Ably API key](https://faqs.ably.com/setting-up-and-managing-api-keys). You can use the same Ably app (and key) for all the apps: they then share public rooms, so a message sent in one app appears in the others. Each app has its own `.env` file, database and users. Keep the key on the server, in the app's `.env`: the browser only gets short-lived tokens from `/broadcasting/auth`.
+
+## Running an app
+
+1. Open the app's README from the table above and follow its steps.
+2. In short, for any app:
+
+   ```sh
+   cd blade           # or the folder of another app
+   composer setup     # installs the dependencies, creates .env, migrates the database, builds the assets
+   # in .env: set BROADCAST_CONNECTION=ably and ABLY_KEY=...
+   composer dev       # starts the app on its port
+   ```
+
+   Each app's README also has the manual steps, and each app has a `.nvmrc` (Node 24).
+
+   If you ran `npm install` in an app folder before, restore its `package-lock.json` first (`git checkout HEAD -- package-lock.json`); see the app's README.
+
+Use one app per browser profile at a time: browsers don't separate cookies by port, so two apps open in the same profile share cookies such as `XSRF-TOKEN`, and a request in one can fail with 419 Page Expired after you use the other. To try two users, or two apps, use two browsers or profiles.
+
+## Using the apps
+
+**As a guest**, join public rooms by any name. Messages are sent to Laravel, which broadcasts them to everyone in the room.
+
+**Signed in**, you can also join private rooms. Their names must look like `room-<id>` (for example `room-1`). In private rooms, messages go from browser to browser as client events, and you can see who is in the room and who is typing.
+
+Two apps that use the same Ably key share public rooms. Private rooms and presence are per app, because each app has its own users. Each app's README has the details, including how to sign in.
+
+## Browser tests
+
+[`e2e/`](e2e) has Playwright tests that run the main chat journeys in a real browser, against a temporary Ably sandbox app. They need no Ably key. To run them for one app, for example Blade:
+
+```sh
+cd e2e
+node run.mjs --apps blade
 ```
 
-## Usage
-The web app works in two modes -
+See [`e2e/README.md`](e2e/README.md) for the one-time setup and all the options. Add `--ui` to run the tests from the Playwright UI (see [Run the tests from the Playwright UI](e2e/README.md#run-the-tests-from-the-playwright-ui)).
 
-**1. Guest Mode ( Only public rooms can be created / joined)**
-- Use room name in any format.
-- In public rooms, messages are published via laravel server to ably (client can't publish messages directly through echo).
+## Pre-release packages
 
-**2. User Mode ( Private rooms can be created / joined)**
-- If user signed up and logged in into the Laravel app, it can create/join a private room.
-- The required room prefix is `room-<id>`, as defined in `routes/rooms.php`.
-- In private rooms, messages are published through Laravel Echo from client-side. 
+The apps use pre-release versions of the Ably packages, which are not published yet:
+
+- **Echo 2.0.0** is installed from the tarballs in [`vendor-local/`](vendor-local), built from the latest branch of Ably's Laravel Echo 2.0 work. `vendor-local/SHA256SUMS` holds their checksums (`cd vendor-local && shasum -a 256 -c SHA256SUMS`).
+- **ably/laravel-broadcaster 2.0** is installed from its GitHub branch through a Composer VCS repository in each app's `composer.json`.
+
+To pick up newer builds: replace the tarballs and `SHA256SUMS`, then in each app run `npm install --save-dev --ignore-scripts '@ably/laravel-echo@file:../vendor-local/ably-laravel-echo-2.0.0.tgz'` (plus the app's Echo adapter, if it has one) so the lock file records the new tarballs; for the broadcaster, run `composer update ably/laravel-broadcaster` in each app, on PHP 8.3 so the lock file stays installable on every supported PHP version.
 
 ## Screenshots
+
+These show the previous version of the demo; the new apps look different.
 
 **Public room**
 

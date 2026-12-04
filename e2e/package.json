@@ -1,0 +1,12 @@
+{
+  "name": "broadcast-app-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Playwright browser tests for the chat apps",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}
