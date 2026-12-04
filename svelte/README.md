@@ -6,7 +6,7 @@ The Laravel 13 Svelte app of this demo: the official Svelte starter kit, kept as
 
 - PHP 8.3 or later with the `pdo_sqlite` extension, and Composer 2. The app requires `^8.3` (`composer.json`); 8.3, 8.4 and 8.5 are tested.
 - Laravel 13 (`laravel/framework` `^13.17`). Composer installs it.
-- Node.js `^22.18.0`, `^24.11.0` or `>=26.0.0`, with npm. This is the range of the starter kit's build tool, Vite+ (`engines` in its `package.json`); Node 23 and 25 are not supported.
+- Node.js `^22.18.0`, `^24.11.0` or `>=26.0.0`, with npm. This is the range of the starter kit's build tool, Vite+ (the `engines` field of `vite-plus`, in `node_modules/vite-plus/package.json`; the app's own `package.json` has none); Node 23 and 25 are not supported.
 - An [Ably API key](https://faqs.ably.com/setting-up-and-managing-api-keys).
 
 ## 2. Set up
@@ -53,9 +53,11 @@ Alternatively, run `php artisan serve` and `npm run dev` in two terminals.
 
 ## 5. Run in production
 
-1. Build the assets with server-side rendering: `npm run build:ssr`. (`npm run build` builds without it.)
-2. Serve the app with a web server, or with `php artisan serve`.
-3. Start the SSR renderer, a Node process, next to the web server:
+1. Stop `composer dev` and delete `public/hot` if it is still there: while it exists, Laravel loads assets from the stopped Vite server and sends server-side rendering to Vite.
+2. In `.env`, set `APP_ENV=production` and `APP_DEBUG=false`.
+3. Build the assets with server-side rendering: `npm run build:ssr`. (`npm run build` builds without it.)
+4. Serve the app with a web server, or with `php artisan serve`.
+5. In a second terminal, start the SSR renderer, a Node process, next to the web server:
 
     ```sh
     php artisan inertia:start-ssr
@@ -77,11 +79,12 @@ A queue worker is not needed for the chat: the message events are `ShouldBroadca
 
     The password is `password`.
 
-- Or register on `/register`: the verification link is written to `storage/logs/laravel.log` (the app uses `MAIL_MAILER=log`). Open that link to verify the address.
+- Or register on `/register`: the verification link is written to `storage/logs/laravel.log` (the app uses `MAIL_MAILER=log`). Open that link in the same browser where you registered (you must be signed in) to verify the address.
 
 ## 7. Stop and reset
 
 - Press Ctrl+C in the terminal that runs `composer dev`.
+- In production, press Ctrl+C in the terminals running the web server and `php artisan inertia:start-ssr` (or run `php artisan inertia:stop-ssr`).
 - To reset the database, run `php artisan migrate:fresh --seed`.
 - If the configuration was ever cached (`php artisan config:cache` or `optimize`), run `php artisan config:clear` after editing `.env`, otherwise the old values stay in use.
 - If the Vite dev server was stopped abruptly, delete `public/hot`: while it exists, pages keep loading assets from the stopped dev server.
@@ -90,7 +93,7 @@ A queue worker is not needed for the chat: the message events are `ShouldBroadca
 
 - Use two browser profiles (or two browsers) for two users: a profile has one session per site, and browsers don't separate cookies by port.
 - Create a second user as described in [Users and sign-in](#6-users-and-sign-in).
-- To see the token renewed, set `ABLY_TOKEN_EXPIRY=60` in `.env` and run `php artisan config:clear`, then watch the app stay connected.
+- To see the token renewed, set `ABLY_TOKEN_EXPIRY=60` in `.env` and run `php artisan config:clear`, then reload the page and watch the Network tab in DevTools: a new `/broadcasting/auth` request is made about every minute while the status stays connected.
 - To see the reconnection, set the network to offline in the browser's DevTools: the status goes to reconnecting, and back to connected when you go online.
 - Private room names must look like `room-<id>` (for example `room-1`), as authorized in `routes/channels.php`.
 
@@ -143,7 +146,7 @@ npx playwright install chromium
 node run.mjs --apps svelte
 ```
 
-See [`../e2e/README.md`](../e2e/README.md) for the details.
+See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds this app's assets with `npm run build`; run `npm run build:ssr` again afterwards if you use SSR.
 
 ## 11. Troubleshooting
 
