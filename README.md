@@ -54,6 +54,13 @@ and open the app's URL from the table above. Every app has its own port, so seve
 
 Use one app per browser profile at a time: browsers don't separate cookies by port, so two apps open in the same profile can sign each other out. To try two users, or two apps, use two browsers or profiles.
 
+**Tips for testing by hand**
+
+- For a second user, register one, or create a verified one with `php artisan tinker --execute "App\Models\User::factory()->create(['name' => 'B', 'email' => 'b@example.com'])"` (the password is `password`).
+- After editing `.env`, run `php artisan config:clear` if the configuration was ever cached (`php artisan config:cache` or `optimize`), otherwise the old values stay in use.
+- If the Vite dev server was stopped abruptly, delete `public/hot`: while it exists, pages keep loading assets from the stopped dev server.
+- To reset the database, run `php artisan migrate:fresh --seed`. The seeder creates `test@example.com` with the password `password`.
+
 Optional broadcaster settings, such as a shorter token lifetime (`ABLY_TOKEN_EXPIRY`), are listed, commented out, in each app's `.env.example`.
 
 Don't run `php artisan install:broadcasting --ably`: it sets up Laravel's Pusher-compatible Ably driver, which this Echo doesn't use. The apps wire the broadcaster by hand instead.
