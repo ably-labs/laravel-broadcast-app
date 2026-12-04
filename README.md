@@ -13,7 +13,7 @@ Demo web-chat apps that use [Ably](https://ably.com) for Laravel broadcasting, b
 
 ## The apps
 
-Each of the four app folders (`blade/`, `react/`, `vue/`, `svelte/`) is a separate Laravel app with the same chat features, so you can compare frontends. Open an app's README for its requirements, setup and usage.
+Each app folder (`blade/`, `react/`, `vue/`, `svelte/`) is a separate Laravel app with the same chat features, so you can compare frontends. Open an app's README for its requirements, setup and usage.
 
 | App                 | Stack                                                                    | Port | Guide                           |
 | ------------------- | ------------------------------------------------------------------------ | ---- | ------------------------------- |

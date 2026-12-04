@@ -60,12 +60,14 @@ This app has no server-side rendering, so there is no SSR process to run.
 3. Build the assets with `npm run build`.
 4. Serve the app with a web server, or with `php artisan serve`.
 
+To go back to development, set `APP_ENV=local` and `APP_DEBUG=true` again.
+
 A queue worker is not needed for the chat: the message events are `ShouldBroadcastNow`, so they are sent at once (`app/Events`).
 
 ## 6. Users and sign-in
 
 - Guests and signed-in users all use the same page, `/`. Guests get public rooms; signed-in users also get private rooms, presence and the Online count.
-- Run `php artisan db:seed` to create `test@example.com` with the password `password`.
+- Run `php artisan db:seed` (in production it asks you to confirm) to create `test@example.com` with the password `password`.
 - To create a second user, register one on `/register`, or run:
 
   ```sh
@@ -79,7 +81,7 @@ A queue worker is not needed for the chat: the message events are `ShouldBroadca
 ## 7. Stop and reset
 
 - Press Ctrl+C in the terminal that runs `composer dev`.
-- In production, press Ctrl+C in the terminal running the web server.
+- In production, press Ctrl+C in the terminal running `php artisan serve`, or stop your web server.
 - To reset the database, run `php artisan migrate:fresh --seed`.
 - If the configuration was ever cached (`php artisan config:cache` or `optimize`), run `php artisan config:clear` after editing `.env`, otherwise the old values stay in use.
 - If the Vite dev server was stopped abruptly, delete `public/hot`: while it exists, pages keep loading assets from the stopped dev server.
