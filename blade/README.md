@@ -82,7 +82,7 @@ A queue worker is not needed for the chat: the message events are `ShouldBroadca
 
 - Press Ctrl+C in the terminal that runs `composer dev`.
 - In production, press Ctrl+C in the terminal running `php artisan serve`, or stop your web server.
-- To reset the database, run `php artisan migrate:fresh --seed`.
+- To reset the database, run `php artisan migrate:fresh --seed` (in production it asks you to confirm).
 - If the configuration was ever cached (`php artisan config:cache` or `optimize`), run `php artisan config:clear` after editing `.env`, otherwise the old values stay in use.
 - If the Vite dev server was stopped abruptly, delete `public/hot`: while it exists, pages keep loading assets from the stopped dev server.
 
