@@ -6,7 +6,7 @@ The Laravel 13 Blade app of this demo. See the [root README](../README.md) for h
 
 ### Overview
 
-This app is the Laravel 13 skeleton with Blade views and plain JavaScript, and it uses Fortify for login and registration. In the browser it uses Ably's Laravel Echo (`@ably/laravel-echo`). Echo is Laravel's JavaScript library for listening to broadcast channels. It has the same chat features as the other apps: public rooms for guests, and private rooms, presence, typing and an Online count for signed-in users. It is the one app in this demo that uses Echo without a front-end framework.
+This app is the Laravel 13 skeleton with Blade views and plain JavaScript, and it uses Fortify for login and registration. In the browser it uses Ably's Laravel Echo (`@ably/laravel-echo`). Echo is Laravel's JavaScript library for listening to broadcast channels. It has the same chat features as the other apps: public rooms for guests, and private rooms, presence, typing and an Online count for signed-in users. It is the one app in this demo that uses Echo without a front-end framework: it shows the plain setup, with server-rendered pages and no client-side navigation, next to the three Inertia apps.
 
 ### How pages are rendered
 
