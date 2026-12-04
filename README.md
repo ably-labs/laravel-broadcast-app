@@ -25,7 +25,7 @@ The files directly at the root (`app/`, `config/`, `resources/`, `composer.json`
 ## Requirements
 
 - PHP 8.3 or later (8.3, 8.4 and 8.5 are tested) with the `pdo_sqlite` extension, and Composer 2.
-- Node.js 22 (22.18 or later).
+- Node.js 22 (22.18 or later) or 24 (24.11 or later). The starter-kit apps' build tool, Vite+, does not support Node 23 or 25.
 - An [Ably API key](https://faqs.ably.com/setting-up-and-managing-api-keys). Use the same Ably app for all the apps if you want them to share public rooms.
 
 ## Running an app
