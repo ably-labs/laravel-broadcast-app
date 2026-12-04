@@ -134,7 +134,7 @@ Signing in (it lands on `/dashboard`), registering and signing out (it goes back
 
 ## 10. Browser tests for this app
 
-The Playwright tests in [`../e2e`](../e2e) run the chat journeys against this app with a temporary Ably sandbox app, so they need no Ably key:
+The Playwright tests in [`../e2e`](../e2e) run the chat journeys against this app with a temporary Ably sandbox app, so they need no Ably key. Set the app up first (step 2). The run stops if the app has a running Vite dev server (`public/hot`) or a cached configuration (`bootstrap/cache/config.php`); see the [browser test README](../e2e/README.md).
 
 ```sh
 cd ../e2e
@@ -147,8 +147,8 @@ See [`../e2e/README.md`](../e2e/README.md) for the details.
 
 ## 11. Troubleshooting
 
-- **`npm run build` or `npm run dev` is rejected**: check `node --version`. The build tool needs Node 22.18 or later, and not Node 23 or 25 (see Requirements).
+- **`npm run build` or `npm run dev` is rejected**: check `node --version`. The build tool (Vite+) needs Node 22.18 or later in the 22 line, 24.11 or later in the 24 line, or Node 26 or later; Node 23 and 25 are not supported (see Requirements).
 - **The Ably key or the broadcaster is not picked up**: the configuration is probably cached. Run `php artisan config:clear`, and check `php artisan config:show broadcasting`.
 - **Pages load no styles or scripts after the dev server stopped**: delete `public/hot`.
-- **The port is in use**: `php artisan serve` tries the next ports and prints the one it uses; change `SERVER_PORT` in `.env` to pick another.
+- **The port is in use**: another process is using the app's port. Because `SERVER_PORT` is set in `.env`, `php artisan serve` does not pick another port by itself: stop the other process, or change `SERVER_PORT` (and `APP_URL`) in `.env`.
 - **No log viewer in `composer dev`**: Pail only starts where PHP has the `pcntl` extension. The app works without it; read `storage/logs/laravel.log` instead.
