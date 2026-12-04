@@ -36,14 +36,14 @@ cd e2e
 node run.mjs --apps blade --ui                     # a desktop window
 node run.mjs --apps blade --ui-port=8080           # a web page at http://localhost:8080
 node run.mjs --apps blade --ui-port=8080 --headed  # also opens real browser windows while a test runs
-E2E_SLOWMO=500 node run.mjs --apps blade --ui-port=8080 --headed   # and slows every action by 500 ms
+E2E_SLOWMO=500 node run.mjs --apps blade --ui-port=8080 --headed   # and slows every action by 500 ms (unset means no delay)
 ```
 
 1. Start it with one of the commands above. The run creates the sandbox app, resets the database and builds the assets first, which takes a minute. Then it prints `Listening on http://localhost:8080` (with `--ui` the window opens by itself).
 2. Find a test in the list on the left. Tests are grouped by file (`auth.spec.ts`, `private.spec.ts`, `public.spec.ts`) and named after the journeys in this README. The filter box narrows the list.
 3. Press the play button next to a test, a file, or the toolbar button (F5) to run everything. The "watch" eye re-runs the tests when a test file changes.
-4. Watch it. The timeline at the top and the action list show each step as it happens. Click a step to see the page before and after it, and to read the locator, the log, the console and the network calls. Every journey uses two users in two separate browser contexts,
-5. For real browser windows, start with `--headed` (see below). Each context then opens its own window, on the machine that runs the tests.
+4. Watch it. The timeline at the top and the action list show each step as it happens. Click a step to see the page before and after it, and to read the locator, the log, the console and the network calls. Every journey uses two users in two separate browser contexts, and the action list shows the steps of both.
+5. For real browser windows, start with `--headed` (see the commands above). Each context then opens its own window, on the machine that runs the tests.
 6. Stop with Ctrl+C in the terminal (or by closing the window with `--ui`).
 
 Things to know:
