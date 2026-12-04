@@ -6,7 +6,7 @@ The Laravel 13 Blade app of this demo. See the [root README](../README.md) for h
 
 ### Overview
 
-This app is the Laravel 13 skeleton with Blade views and plain JavaScript, Fortify for login and registration, and Ably's Laravel Echo (`@ably/laravel-echo`) in the browser. It has the same chat features as the other apps: public rooms for guests, and private rooms, presence, typing and an Online count for signed-in users. It is the one app in this demo that uses Echo without a front-end framework.
+This app is the Laravel 13 skeleton with Blade views and plain JavaScript, and it uses Fortify for login and registration. In the browser it uses Ably's Laravel Echo (`@ably/laravel-echo`). Echo is Laravel's JavaScript library for listening to broadcast channels. It has the same chat features as the other apps: public rooms for guests, and private rooms, presence, typing and an Online count for signed-in users. It is the one app in this demo that uses Echo without a front-end framework.
 
 ### How pages are rendered
 
@@ -17,7 +17,7 @@ This app is the Laravel 13 skeleton with Blade views and plain JavaScript, Forti
 
 ### Signing in and out
 
-Signing in, registering and signing out are ordinary form posts followed by a full page load (Fortify redirects to `/`). Each page load opens a fresh Echo connection with the current identity, and Ably closes the previous connection when the page unloads.
+Signing in, registering and signing out are ordinary form posts followed by a full page load (Fortify redirects to `/`). Each page load opens a fresh Echo connection with the current identity, and the Ably client closes the previous connection when the page unloads (its `closeOnUnload` option, on by default).
 
 ### Realtime with Echo
 
