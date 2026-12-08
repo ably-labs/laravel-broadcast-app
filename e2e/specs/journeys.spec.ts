@@ -133,7 +133,7 @@ test('a signed-in user sends a message to the others through the server', async 
 
 test('a message that cannot be sent through the server is not shown and the draft is kept', async ({ openUser, allowConsoleErrors }) => {
     // The failed request is logged by the app and by the browser.
-    allowConsoleErrors(/(HTTP|status) 500/, /Failed to load resource/);
+    allowConsoleErrors(/(HTTP|status) 500/, /Failed to load resource: .*status of 500/);
     const alice = await openUser('Alice');
     const room = uniqueRoom('room');
     await joinPrivate(alice.page, room);
