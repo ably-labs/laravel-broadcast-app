@@ -43,7 +43,7 @@ export type RoomRef = {
     type: RoomType;
 };
 
-export type MessageKind = 'status' | 'user' | 'broadcast';
+export type MessageKind = 'status' | 'user' | 'sent' | 'broadcast';
 
 export type ChatMessage = {
     id: number;
@@ -115,6 +115,11 @@ export function addStatus(state: RoomState, text: string): void {
 /** A "<b>user</b>: text" line (a client message). */
 export function addUser(state: RoomState, user: unknown, text: unknown): void {
     addMessage(state, 'user', text, toText(user));
+}
+
+/** A gray "You" line: a message this tab sent through the server, which Laravel does not broadcast back to it. */
+export function addSent(state: RoomState, text: unknown): void {
+    addMessage(state, 'sent', text);
 }
 
 /** A bold line (a message broadcast through Laravel). */
