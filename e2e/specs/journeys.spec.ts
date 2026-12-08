@@ -1,4 +1,4 @@
-import { test, expect, PRESENCE_SYNC, type Session, activePane, expectSeenOnce, joinPrivate, joinPublic, leave, messages, send, tab, uniqueRoom, waitForPresence } from '../support/fixtures';
+import { test, expect, PRESENCE_SYNC, type Session, activePane, expectSeenOnce, expectSeenOnceAs, joinPrivate, joinPublic, leave, messages, send, tab, uniqueRoom, waitForPresence } from '../support/fixtures';
 
 // Alice has two tabs open and Bob has one; all three are in the same private and public room, with the public room's tab showing.
 async function aliceInTwoTabsAndBob(openUser: (name: string) => Promise<Session>) {
@@ -99,4 +99,51 @@ test('everyone in a three-person room gets every message once', async ({ openUse
     await leave(bob.page);
     await expect(messages(alice.page, 'status', 'Bob left the room')).toHaveCount(1);
     await expect(count(alice.page)).toHaveText('1');
+});
+
+test('a signed-in user sends a message to the others through the server', async ({ openUser }) => {
+    const { pages, privateRoom, show } = await aliceInTwoTabsAndBob(openUser);
+    const [tab1, tab2, bob] = pages;
+    await show(privateRoom);
+
+    const viaServer = activePane(tab1).getByTestId('send-via-server');
+    await expect(viaServer).not.toBeChecked();
+    await viaServer.check();
+
+    // The request carries tab 1's socket id (so Laravel leaves that connection out) and asks for "to others".
+    const request = tab1.waitForRequest((r) => r.url().endsWith('/api/private-event') && r.method() === 'POST');
+    await send(tab1, 'via-server-1');
+    const posted = await request;
+    const socketId = (await tab1.getByTestId('socket-id').textContent()) ?? '';
+    expect(socketId).not.toBe('');
+    expect(socketId).not.toBe('—');
+    expect(posted.headers()['x-socket-id']).toBe(socketId);
+    expect(posted.postDataJSON().to_others).toBeTruthy();
+
+    // The sender shows its own gray line once; the others, Alice's second tab included, get the bold broadcast once.
+    await expect(messages(tab1, 'sent', 'via-server-1')).toHaveCount(1);
+    await expect(messages(tab1, 'sent', 'via-server-1')).toHaveClass(/text-gray-500/);
+    await expect(messages(tab1, 'broadcast', 'via-server-1')).toHaveCount(0);
+    await expect(activePane(tab1).getByTestId('message-input')).toHaveValue('');
+    for (const page of [tab2, bob]) await expect(messages(page, 'broadcast', 'via-server-1')).toHaveCount(1);
+
+    // One more message the same way, then every count again (a late duplicate would show by then).
+    await expectSeenOnceAs(tab1, [tab2, bob], 'sent', 'broadcast', 'via-server-1');
+});
+
+test('a message that cannot be sent through the server is not shown and the draft is kept', async ({ openUser, allowConsoleErrors }) => {
+    // The failed request is logged by the app and by the browser.
+    allowConsoleErrors(/HTTP 500/, /Failed to load resource/);
+    const alice = await openUser('Alice');
+    const room = uniqueRoom('room');
+    await joinPrivate(alice.page, room);
+    await activePane(alice.page).getByTestId('send-via-server').check();
+    await alice.page.route('**/api/private-event', (route) => route.fulfill({ status: 500 }));
+
+    await send(alice.page, 'will-fail');
+    await expect(alice.page.getByTestId('dialog-message')).toHaveText('The message could not be sent, check the console for details.');
+    await alice.page.getByTestId('dialog-confirm').click();
+    await expect(messages(alice.page, 'sent', 'will-fail')).toHaveCount(0);
+    await expect(messages(alice.page, 'broadcast', 'will-fail')).toHaveCount(0);
+    await expect(activePane(alice.page).getByTestId('message-input')).toHaveValue('will-fail');
 });
