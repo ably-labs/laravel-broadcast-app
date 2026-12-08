@@ -26,6 +26,7 @@ export const TEXT = {
     publicError: 'An error occurred while trying to join a public room, check the console for details.',
     private403: 'Please enter room name in the format room-1, room-2, room-3 etc. Other rooms are not accessible',
     privateError: 'An error occurred while trying to join a private room, check the console for details.',
+    waitingForConnection: 'Waiting for the connection...',
     sendError: 'The message could not be sent, check the console for details.',
 };
 
