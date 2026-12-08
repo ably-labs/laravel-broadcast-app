@@ -172,3 +172,8 @@ Each journey below is one test, and the test title uses the journey's wording. E
 *As a signed-in user, I want a failed send to tell me, and to keep what I typed.*
 - Steps: A joins a private room, ticks "Send via server (to others)", and the test makes `/api/private-event` answer with HTTP 500. A sends a message.
 - Expected: the dialog "The message could not be sent, check the console for details." shows. A's room shows no line for the message, and the message box still holds the text. The test allows the two console errors this request logs.
+
+### 20. Text typed while a message is sent through the server is kept
+*As a signed-in user, I want what I type while a message is on its way to stay in the message box.*
+- Steps: A joins a private room and ticks "Send via server (to others)". The test holds the request to `/api/private-event`, A sends a message, types the next one while the request is held, and then the test lets the request through.
+- Expected: A's room shows the sent message once as the gray "You" line, and the message box still holds the text typed meanwhile.
