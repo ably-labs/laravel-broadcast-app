@@ -1,4 +1,6 @@
 import { createInertiaApp } from '@inertiajs/vue3';
+import { createApp } from 'vue';
+import InviteRoot from '@/components/chat/InviteRoot.vue';
 import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
@@ -29,7 +31,17 @@ void createInertiaApp({
                 return AppLayout;
         }
     },
-    withApp: (app) => {
+    withApp: (app, { ssr, page }) => {
+        // The toasts and the invite listener live in an app of their own beside the pages, so the user channel
+        // stays attached while the user moves between pages
+        if (!ssr) {
+            const host = document.createElement('div');
+            document.body.append(host);
+            createApp(InviteRoot, {
+                initialUserId: page.props.auth?.user?.id ?? null,
+            }).mount(host);
+        }
+
         app.directive('focus', {
             mounted: (el: HTMLElement, shouldFocus) => {
                 if (shouldFocus.value !== false) {
