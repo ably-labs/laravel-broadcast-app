@@ -166,7 +166,10 @@ async function sendViaServer(text: string, id: string): Promise<void> {
         await http
             .transform((data) => ({ ...data, message: text }))
             .submit(privateEvent(), { headers: { 'X-Socket-Id': id } });
-        draft.value = '';
+        // Keep what the user typed meanwhile: clear the draft only if it is still the text that was sent
+        if (draft.value.trim() === text) {
+            draft.value = '';
+        }
         addSent(state, text);
     } catch (err) {
         console.error(err);
