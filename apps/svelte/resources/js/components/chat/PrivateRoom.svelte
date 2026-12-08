@@ -2,7 +2,7 @@
     import {
         echo,
         useEcho,
-        useEchoPresence,
+        usePresenceChannel,
         useSocketId,
     } from '@ably/laravel-echo-svelte';
     import { useHttp } from '@inertiajs/svelte';
@@ -82,7 +82,7 @@
         PRIVATE_EVENT,
         (data) => addBroadcast(room, data?.message),
     );
-    const pres = useEchoPresence<unknown, 'ably'>(() => name);
+    const pres = usePresenceChannel<'ably'>(() => name);
 
     const count = $derived(
         room.members ? String(memberCount(room.members)) : '–',

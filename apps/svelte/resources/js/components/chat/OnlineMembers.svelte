@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { useEchoPresence } from '@ably/laravel-echo-svelte';
+    import { usePresenceChannel } from '@ably/laravel-echo-svelte';
     import { onMount } from 'svelte';
     import {
         ONLINE_ROOM,
@@ -14,7 +14,7 @@
     // "Online: N" count. Logging out leaves it, because the logout lands on the Welcome page, which has
     // no app layout.
 
-    const presence = useEchoPresence<unknown, 'ably'>(ONLINE_ROOM);
+    const presence = usePresenceChannel<'ably'>(ONLINE_ROOM);
 
     // The member set: here() replaces it, joining() adds to it, leaving() removes from it.
     // null until the first presence event.
