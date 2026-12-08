@@ -1,4 +1,4 @@
-import { useEchoPresence } from '@ably/laravel-echo-react';
+import { usePresenceChannel } from '@ably/laravel-echo-react';
 import { useEffect, useReducer } from 'react';
 import { ONLINE_ROOM, membersReducer } from '@/lib/chat';
 import type { Member } from '@/lib/chat';
@@ -9,7 +9,7 @@ import type { Member } from '@/lib/chat';
  */
 export function OnlineMembers() {
     const [members, updateMembers] = useReducer(membersReducer, null);
-    const online = useEchoPresence<unknown, 'ably'>(ONLINE_ROOM);
+    const online = usePresenceChannel<'ably'>(ONLINE_ROOM);
 
     // The hook subscribes in its own effect, so the channel exists here (and only in the browser)
     useEffect(() => {

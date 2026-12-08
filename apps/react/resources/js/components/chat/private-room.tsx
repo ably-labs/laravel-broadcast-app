@@ -1,7 +1,7 @@
 import {
     echo,
     useEcho,
-    useEchoPresence,
+    usePresenceChannel,
     useSocketId,
 } from '@ably/laravel-echo-react';
 import { useHttp } from '@inertiajs/react';
@@ -61,7 +61,7 @@ export function PrivateRoom({
         PRIVATE_EVENT,
         (data) => addMessage(chatMessage('broadcast', data?.message)),
     );
-    const presence = useEchoPresence<unknown, 'ably'>(room.name);
+    const presence = usePresenceChannel<'ably'>(room.name);
 
     // Declared after the hooks, so their effects have already subscribed and channel() is set
     useEffect(() => {
