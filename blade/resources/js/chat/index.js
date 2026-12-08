@@ -17,7 +17,10 @@ function boot(root, echo) {
     const user = root.dataset.userId ? { id: Number(root.dataset.userId), name: root.dataset.userName } : null;
 
     // Connection status and socket id
-    const showConnection = () => render.connection(echo.connectionStatus(), echo.socketId());
+    const showConnection = () => {
+        render.connection(echo.connectionStatus(), echo.socketId());
+        rooms.updateSendStates();
+    };
     showConnection();
     echo.onConnectionChange(showConnection);
 

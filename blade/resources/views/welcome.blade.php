@@ -12,7 +12,7 @@
     {{-- The chat: public rooms for guests (data-mode="public"), public and private rooms when signed in ("full") --}}
     <div id="chat" data-testid="chat" data-mode="{{ auth()->check() ? 'full' : 'public' }}"
          data-public-event-url="{{ route('public-event') }}" data-register-url="{{ route('register') }}"
-         @auth data-user-id="{{ auth()->id() }}" data-user-name="{{ auth()->user()->name }}" @endauth>
+         @auth data-private-event-url="{{ route('private-event') }}" data-user-id="{{ auth()->id() }}" data-user-name="{{ auth()->user()->name }}" @endauth>
         <div class="flex flex-wrap gap-2">
             <button type="button" data-testid="join-public" class="rounded bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700">Join public room</button>
             <button type="button" data-testid="join-private" class="rounded bg-gray-900 px-4 py-2 text-sm text-white hover:bg-gray-700">Join private room</button>
