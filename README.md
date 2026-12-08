@@ -6,7 +6,7 @@ Demo web-chat apps that use [Ably](https://ably.com) for Laravel broadcasting, b
 
 - Public chat rooms, for guests and signed-in users. Messages are published through Laravel, which broadcasts them to Ably.
 - Registration and login.
-- Private chat rooms for signed-in users, with client-to-client messages, a typing indicator and presence (who is in the room).
+- Private chat rooms for signed-in users, with client-to-client messages, a typing indicator (you never see your own) and presence (who is in the room).
 - An "Online" count of the signed-in users on the page.
 - Several rooms open at once, one tab each.
 - The live connection status, and token renewal through `/broadcasting/auth`.
@@ -60,7 +60,7 @@ Use one app per browser profile at a time: browsers don't separate cookies by po
 
 **As a guest**, join public rooms by any name. Messages are sent to Laravel, which broadcasts them to everyone in the room.
 
-**Signed in**, you can also join private rooms. Their names must look like `room-<id>` (for example `room-1`). In private rooms, messages go from browser to browser as client events, and you can see who is in the room and who is typing.
+**Signed in**, you can also join private rooms. Their names must look like `room-<id>` (for example `room-1`). In private rooms, messages go from browser to browser as client events, and you can see who is in the room and who else is typing.
 
 Two apps that use the same Ably key share public rooms. Private rooms and presence are per app, because each app has its own users. Each app's README has the details, including how to sign in.
 
