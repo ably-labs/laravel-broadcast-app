@@ -19,7 +19,7 @@ async function aliceInTwoTabsAndBob(openUser: (name: string) => Promise<Session>
 
 test('my message reaches all my tabs once', async ({ openUser }) => {
     const { pages, privateRoom, publicRoom, show } = await aliceInTwoTabsAndBob(openUser);
-    const [tab1, tab2, bob] = pages;
+    const [tab1] = pages;
 
     // A private message is a whisper: tab 1 shows its own copy, and the other two get it from Ably.
     await show(privateRoom);
@@ -30,8 +30,6 @@ test('my message reaches all my tabs once', async ({ openUser }) => {
     await show(publicRoom);
     await send(tab1, 'hello everyone');
     await expectSeenOnce(tab1, pages, 'broadcast', 'hello everyone');
-    await expect(messages(tab2, 'broadcast', 'hello everyone')).toHaveCount(1);
-    await expect(messages(bob, 'broadcast', 'hello everyone')).toHaveCount(1);
 });
 
 test('others see that I am typing, and my own tabs do not', async ({ openUser }) => {
@@ -39,11 +37,23 @@ test('others see that I am typing, and my own tabs do not', async ({ openUser })
     const [tab1, tab2, bob] = pages;
     await show(privateRoom);
 
+    // The sending tab never receives its own whisper (Echo sends with echoMessages off), so the other tab is the real check:
+    // watch it for the whole time Alice types.
+    const tab2Shown = activePane(tab2)
+        .getByTestId('typing')
+        .filter({ hasText: 'is typing' })
+        .waitFor({ timeout: 3_000 })
+        .then(
+            () => true,
+            () => false,
+        );
+
     await activePane(tab1).getByTestId('message-input').pressSequentially('hello');
     await expect(activePane(bob).getByTestId('typing')).toHaveText('Alice is typing...');
     await expect(activePane(tab1).getByTestId('typing')).toHaveText('');
     await expect(activePane(tab2).getByTestId('typing')).toHaveText('');
     await expect(activePane(bob).getByTestId('typing')).toHaveText('');
+    expect(await tab2Shown).toBe(false);
 });
 
 test('a guest and a signed-in user chat together', async ({ openGuest, openUser }) => {
