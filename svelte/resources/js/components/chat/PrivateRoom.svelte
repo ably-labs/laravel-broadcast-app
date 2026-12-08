@@ -3,11 +3,15 @@
         echo,
         useEcho,
         useEchoPresence,
+        useSocketId,
     } from '@ably/laravel-echo-svelte';
+    import { useHttp } from '@inertiajs/svelte';
     import { onMount, tick } from 'svelte';
     import MessageList from '@/components/chat/MessageList.svelte';
     import { Button } from '@/components/ui/button';
+    import { Checkbox } from '@/components/ui/checkbox';
     import { Input } from '@/components/ui/input';
+    import { Label } from '@/components/ui/label';
     import {
         PRIVATE_EVENT,
         TEXT,
@@ -15,6 +19,7 @@
         WHISPER_MESSAGE,
         WHISPER_TYPING,
         addBroadcast,
+        addSent,
         addStatus,
         addUser,
         logEvent,
@@ -27,6 +32,7 @@
         typingText,
     } from '@/lib/chat';
     import type { Member, Whisper } from '@/lib/chat';
+    import { privateEvent } from '@/routes';
 
     // One joined private room: two Echo channels of the same name. The private channel carries
     // PrivateMessageEvent and the client events (whispers); the presence channel gives the member list.
@@ -53,6 +59,15 @@
 
     const room = $state(newRoomState());
     let draft = $state('');
+    // "Send via server (to others)": off by default and not remembered, like the draft
+    let viaServer = $state(false);
+    const socketId = useSocketId();
+    // The JSON body for POST /api/private-event (sent with the X-XSRF-TOKEN header)
+    const http = useHttp(() => ({
+        channelName: name,
+        message: '',
+        to_others: true,
+    }));
     let pane = $state<HTMLElement>();
     let list = $state<ReturnType<typeof MessageList>>();
 
@@ -137,10 +152,37 @@
         }
     }
 
+    /**
+     * Laravel broadcasts to the other members only (toOthers, using the X-Socket-Id header), so the sender adds
+     * its own line. The draft is cleared only once the server accepted the message.
+     */
+    async function sendViaServer(text: string, id: string): Promise<void> {
+        try {
+            await http
+                .transform((data) => ({ ...data, message: text }))
+                .submit(privateEvent(), { headers: { 'X-Socket-Id': id } });
+            draft = '';
+            addSent(room, text);
+        } catch (err) {
+            console.error(err);
+            onalert(TEXT.sendError);
+        }
+    }
+
+    // Whether Send has to wait for the connection's socket id
+    const waiting = $derived(viaServer && !socketId());
+
     /** Send a client event to the other members; the sender shows its own line unless Echo echoes it back. */
     function send(): void {
         const text = draft.trim();
-        if (!text) {
+        const id = socketId();
+        if (!text || waiting) {
+            return;
+        }
+
+        if (viaServer && id) {
+            void sendViaServer(text, id);
+
             return;
         }
 
@@ -206,8 +248,27 @@
         autocomplete="off"
         {onkeydown}
     />
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <Label
+            title="Posts the message to /api/private-event with this connection's socket id, and Laravel broadcasts it to the other members."
+            class="flex items-center gap-2"
+        >
+            <Checkbox bind:checked={viaServer} data-testid="send-via-server" />
+            Send via server (to others)
+        </Label>
+        {#if waiting}
+            <span data-testid="send-hint" class="text-sm text-muted-foreground">
+                Waiting for the connection...
+            </span>
+        {/if}
+    </div>
     <div class="flex justify-between gap-2">
-        <Button type="button" data-testid="send" onclick={send}>
+        <Button
+            type="button"
+            data-testid="send"
+            onclick={send}
+            disabled={waiting}
+        >
             Send client message
         </Button>
         <Button
