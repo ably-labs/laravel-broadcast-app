@@ -147,3 +147,28 @@ test('a message that cannot be sent through the server is not shown and the draf
     await expect(messages(alice.page, 'broadcast', 'will-fail')).toHaveCount(0);
     await expect(activePane(alice.page).getByTestId('message-input')).toHaveValue('will-fail');
 });
+
+test('text typed while a message is sent through the server is kept', async ({ openUser }) => {
+    const alice = await openUser('Alice');
+    const room = uniqueRoom('room');
+    await joinPrivate(alice.page, room);
+    await activePane(alice.page).getByTestId('send-via-server').check();
+
+    // Hold the request until A has typed the next message, then let it through to the server.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await alice.page.route('**/api/private-event', async (route) => {
+        await held;
+        await route.continue();
+    });
+    const request = alice.page.waitForRequest((r) => r.url().endsWith('/api/private-event') && r.method() === 'POST');
+    await send(alice.page, 'sent-first');
+    await request;
+    const input = activePane(alice.page).getByTestId('message-input');
+    await input.fill('typed-meanwhile');
+    release();
+
+    await expect(messages(alice.page, 'sent', 'sent-first')).toHaveCount(1);
+    await expect(input).toHaveValue('typed-meanwhile');
+    await expect(messages(alice.page, 'sent', 'typed-meanwhile')).toHaveCount(0);
+});
