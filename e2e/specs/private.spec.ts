@@ -110,7 +110,7 @@ test('a user signs out and signs in as someone else in the same tab', async ({ o
     await expect(list.filter({ hasText: 'Bob' })).toHaveCount(1);
     await expect(list.filter({ hasText: 'Carol' })).toHaveCount(1);
     await expect(list.filter({ hasText: 'Alice' })).toHaveCount(0);
-    await expect(activePane(b.page).getByTestId('member-count')).toHaveText('2', { timeout: PRESENCE_SYNC });
+    await expect(activePane(b.page).getByTestId('member-count')).toHaveText('2');
     await expect(b.page.getByTestId('online-count')).toHaveText('2');
 
     // Carol's own view: only the room she joined, with Bob and herself, and no trace of Alice.
@@ -139,7 +139,7 @@ test('a signed-in user opens the same account in two tabs', async ({ openUser })
 
     await leave(a.page);
     await expect(tab(a.page, room)).toHaveCount(0);
-    // Alice's other tab is still in the room: it sends a message, and once Bob has it, a departure from the first tab would have arrived too.
+    // Alice's other tab is still in the room: it sends a message, and once Bob has it, a departure sent earlier from the first tab has almost certainly arrived too.
     await send(secondTab, 'still here');
     await expectSeenOnce(secondTab, [secondTab, b.page], 'user', 'Alice: still here');
     await expect(list.filter({ hasText: 'Alice' })).toHaveCount(1);
