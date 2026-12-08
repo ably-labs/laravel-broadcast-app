@@ -21,7 +21,7 @@ Each app folder (`blade/`, `react/`, `vue/`, `svelte/`) is a separate Laravel ap
 | [`blade/`](blade)   | Laravel 13 skeleton, Blade views and plain JavaScript, Fortify for login | 8000 | [`blade/README.md`](blade/README.md) |
 | [`react/`](react)   | Laravel React starter kit (Inertia), Fortify for login                   | 8001 | [`react/README.md`](react/README.md) |
 | `vue/`              | Laravel Vue starter kit (Inertia)                                        | 8002 | Coming in a later pull request  |
-| `svelte/`           | Laravel Svelte starter kit (Inertia)                                     | 8003 | Coming in a later pull request  |
+| [`svelte/`](svelte) | Laravel Svelte starter kit (Inertia), Fortify for login                  | 8003 | [`svelte/README.md`](svelte/README.md) |
 
 Each app uses its own Echo package: `@ably/laravel-echo` for Blade, and the adapter `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` or `@ably/laravel-echo-svelte` for the starter kits.
 
