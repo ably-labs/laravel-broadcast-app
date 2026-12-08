@@ -76,8 +76,12 @@ async function joinRoom(page: Page, kind: 'public' | 'private', room: string) {
 export const joinPublic = (page: Page, room: string) => joinRoom(page, 'public', room);
 export const joinPrivate = (page: Page, room: string) => joinRoom(page, 'private', room);
 
+/** How long a count may take to show after a fresh join: the first presence sync after a cold attach is the slowest step. */
+export const PRESENCE_SYNC = 10_000;
+
 /** The member count shows a placeholder until the room's presence has synced; a second member should join after that. */
-export const waitForPresence = (page: Page) => expect(activePane(page).getByTestId('member-count')).not.toHaveText('–');
+export const waitForPresence = (page: Page, expected: number) =>
+    expect(activePane(page).getByTestId('member-count')).toHaveText(String(expected), { timeout: PRESENCE_SYNC });
 
 export async function send(page: Page, text: string) {
     await activePane(page).getByTestId('message-input').fill(text);
