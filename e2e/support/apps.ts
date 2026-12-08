@@ -10,6 +10,8 @@ export interface AppDefinition {
     port: number;
     /** Where a signed-in user lands: the page with the full chat. */
     chatPath: string;
+    /** A signed-in page that is not the chat page, when the app has one. */
+    awayPath?: string;
     login: { email: string; password: string; submit: string };
     /** Selectors to click, in order, to sign out. */
     logout: string[];
