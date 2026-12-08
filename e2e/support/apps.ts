@@ -13,6 +13,8 @@ export interface AppDefinition {
     login: { email: string; password: string; submit: string };
     /** Selectors to click, in order, to sign out. */
     logout: string[];
+    /** The class of the muted gray text, such as the sender's own line in the chat. */
+    mutedTextClass: string;
 }
 
 /** The definition plus the app's name, which is its file name and its directory in the repository. */
