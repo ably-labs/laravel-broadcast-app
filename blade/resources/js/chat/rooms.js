@@ -3,7 +3,7 @@
 // A public room is one Echo public channel. A private room is two: a private channel for events and client
 // events (whispers), and a presence channel of the same name for the member list.
 
-import { postPublicMessage } from './api.js';
+import { postPrivateMessage, postPublicMessage } from './api.js';
 import {
     PRIVATE_EVENT,
     PUBLIC_EVENT,
@@ -22,12 +22,14 @@ let active = null;
 let tabs;
 let panes;
 let publicEventUrl;
+let privateEventUrl;
 let user;
 
 export function init(root, currentUser) {
     tabs = root.querySelector('[data-tabs]');
     panes = root.querySelector('[data-panes]');
     publicEventUrl = root.dataset.publicEventUrl;
+    privateEventUrl = root.dataset.privateEventUrl;
     user = currentUser;
 }
 
@@ -125,12 +127,13 @@ export function joinPrivate(name) {
     const sendTyping = throttle(() => room.channel.whisper(WHISPER_TYPING, { user: user.name, id: user.id }));
     room.input.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') {
-            sendWhisper(room);
+            sendPrivate(room);
         } else if (event.key.length === 1) {
             sendTyping();
         }
     });
-    room.sendButton.addEventListener('click', () => sendWhisper(room));
+    room.sendButton.addEventListener('click', () => sendPrivate(room));
+    room.viaServer.addEventListener('change', () => updateSendState(room));
 
     room.channel = window.Echo.private(name)
         .subscribed(() => status(room, `Subscribed to private room ${name}`))
@@ -177,6 +180,57 @@ export function joinPrivate(name) {
         })
         .listenToAll(logEvent)
         .error((err) => console.error(err));
+}
+
+/** With "Send via server" on, send through Laravel; otherwise send a client event. */
+function sendPrivate(room) {
+    if (room.viaServer.checked) {
+        sendViaServer(room);
+    } else {
+        sendWhisper(room);
+    }
+}
+
+/**
+ * Send to the other members through Laravel (toOthers). The sender is left out of the broadcast, so it shows its own
+ * line when the request succeeds, and keeps the draft when it fails.
+ */
+async function sendViaServer(room) {
+    const text = room.input.value.trim();
+    const socketId = window.Echo.socketId();
+    if (!text || !socketId) {
+        return;
+    }
+
+    try {
+        await postPrivateMessage(privateEventUrl, room.name, text, socketId);
+    } catch (err) {
+        console.error(err);
+        dialog.alert(TEXT.sendError);
+
+        return;
+    }
+    // Keep what the user typed meanwhile: clear the draft only if it is still the text that was sent
+    if (room.input.value.trim() === text) {
+        room.input.value = '';
+    }
+    append(room, render.message('sent', text));
+}
+
+/** Without a socket id Laravel cannot leave the sender out, so Send waits for the connection while "via server" is on. */
+function updateSendState(room) {
+    const waiting = room.viaServer.checked && !window.Echo.socketId();
+    room.sendButton.disabled = waiting;
+    room.viaServerHint.textContent = waiting ? TEXT.waitingForConnection : '';
+}
+
+/** Re-check every private room's Send button; called when the connection changes. */
+export function updateSendStates() {
+    for (const room of rooms) {
+        if (room.type === 'private') {
+            updateSendState(room);
+        }
+    }
 }
 
 /** Send a client event to the other members; the sender shows its own line unless Echo echoes it back. */
