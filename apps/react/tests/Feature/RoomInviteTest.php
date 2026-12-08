@@ -114,8 +114,13 @@ class RoomInviteTest extends TestCase
         {
             protected $table = 'users';
 
+            /** @var list<string> */
+            public array $asked = [];
+
             public function canJoinRoom(string $roomId): bool
             {
+                $this->asked[] = $roomId;
+
                 return false;
             }
         };
@@ -126,6 +131,8 @@ class RoomInviteTest extends TestCase
             ->postJson(route('room-invite'), ['user_id' => $other->id, 'room' => 'room-1'])
             ->assertForbidden();
 
+        // Like the channel callback, the check gets the room id, not the channel name
+        $this->assertSame(['1'], $restricted->asked);
         Notification::assertNothingSent();
     }
 
