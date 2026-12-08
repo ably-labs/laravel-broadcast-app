@@ -33,13 +33,18 @@ void createInertiaApp({
     },
     withApp: (app, { ssr, page }) => {
         // The toasts and the invite listener live in an app of their own beside the pages, so the user channel
-        // stays attached while the user moves between pages
+        // stays attached while the user moves between pages. A hot reload runs this again, so the old one goes first.
         if (!ssr) {
             const host = document.createElement('div');
             document.body.append(host);
-            createApp(InviteRoot, {
+            const inviteApp = createApp(InviteRoot, {
                 initialUserId: page.props.auth?.user?.id ?? null,
-            }).mount(host);
+            });
+            inviteApp.mount(host);
+            import.meta.hot?.dispose(() => {
+                inviteApp.unmount();
+                host.remove();
+            });
         }
 
         app.directive('focus', {
