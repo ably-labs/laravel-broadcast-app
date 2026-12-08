@@ -103,19 +103,25 @@ let sentinels = 0;
  * must then show no line of the others' kind for these texts.
  */
 export async function expectSeenOnceAs(sender: Page, others: Page[], senderKind: MessageKind, othersKind: MessageKind, ...texts: string[]) {
-    const sentinel = `end-of-messages-${++sentinels}`;
-    await send(sender, sentinel);
-    await expect(messages(sender, senderKind, sentinel)).toHaveCount(1);
-    for (const page of others) await expect(messages(page, othersKind, sentinel)).toHaveCount(1);
-    for (const text of [...texts, sentinel]) {
-        await expect(messages(sender, senderKind, text)).toHaveCount(1);
-        if (senderKind !== othersKind) await expect(messages(sender, othersKind, text)).toHaveCount(0);
-        for (const page of others) await expect(messages(page, othersKind, text)).toHaveCount(1);
+    const checked: [Page, MessageKind][] = [[sender, senderKind], ...others.map((page): [Page, MessageKind] => [page, othersKind])];
+    await expectSeenOnceOn(sender, checked, ...texts);
+    if (senderKind !== othersKind) {
+        for (const text of texts) await expect(messages(sender, othersKind, text)).toHaveCount(0);
     }
 }
 
+/** Only the pages passed in are checked; the sender is checked only when it is one of them. */
 export const expectSeenOnce = (sender: Page, pages: Page[], kind: MessageKind, ...texts: string[]) =>
-    expectSeenOnceAs(sender, pages.filter((page) => page !== sender), kind, kind, ...texts);
+    expectSeenOnceOn(sender, pages.map((page): [Page, MessageKind] => [page, kind]), ...texts);
+
+async function expectSeenOnceOn(sender: Page, checked: [Page, MessageKind][], ...texts: string[]) {
+    const sentinel = `end-of-messages-${++sentinels}`;
+    await send(sender, sentinel);
+    for (const [page, kind] of checked) await expect(messages(page, kind, sentinel)).toHaveCount(1);
+    for (const [page, kind] of checked) {
+        for (const text of [...texts, sentinel]) await expect(messages(page, kind, text)).toHaveCount(1);
+    }
+}
 
 export const test = base.extend<Fixtures & TestOptions>({
     // Replaced by the project's value in playwright.config.ts.
