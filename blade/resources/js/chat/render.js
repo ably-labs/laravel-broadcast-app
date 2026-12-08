@@ -99,27 +99,43 @@ export function pane(type, name, user) {
             class: `${input} bg-gray-50`,
         });
         clientName.value = user?.name ?? '';
+        parts.viaServer = el('input', { type: 'checkbox', 'data-testid': 'send-via-server' });
+        const viaServerLabel = el('label', {
+            class: 'flex items-center gap-2 text-sm',
+            title: 'Posts the message to /api/private-event with this connection\'s socket id, and Laravel broadcasts it to the other members.',
+        });
+        viaServerLabel.append(parts.viaServer, 'Send via server (to others)');
+        parts.viaServerHint = el('span', { 'data-testid': 'send-hint', class: 'text-sm text-gray-500' });
         parts.pane.append(parts.typing, members, parts.memberList, clientName);
+        parts.viaServerRow = el('div', { class: 'flex flex-wrap items-center gap-x-3' });
+        parts.viaServerRow.append(viaServerLabel, parts.viaServerHint);
     }
 
     const buttons = el('div', { class: 'flex justify-between gap-2' });
     buttons.append(parts.sendButton, parts.leaveButton);
-    parts.pane.append(parts.input, buttons);
+    parts.pane.append(parts.input);
+    if (isPrivate) {
+        parts.pane.append(parts.viaServerRow);
+    }
+    parts.pane.append(buttons);
 
     return parts;
 }
 
 /**
- * One line in a room: "[time] " then an italic status, "<b>user</b>: text", or a bold broadcast.
+ * One line in a room: "[time] " then an italic status, "<b>user</b>: text", "<b>You</b>: text (sent to others
+ * via server)" in gray, or a bold broadcast.
  */
 export function message(kind, text, user) {
-    const line = el('div', { 'data-testid': 'message', 'data-kind': kind });
+    const line = el('div', { 'data-testid': 'message', 'data-kind': kind, ...(kind === 'sent' && { class: 'text-gray-500' }) });
     line.append(el('span', { 'data-testid': 'message-time', class: 'text-gray-500' }, `[${new Date().toLocaleTimeString()}]`), ' ');
 
     if (kind === 'status') {
         line.append(el('i', {}, String(text)));
     } else if (kind === 'user') {
         line.append(el('b', {}, String(user)), `: ${text}`);
+    } else if (kind === 'sent') {
+        line.append(el('b', {}, 'You'), `: ${text} `, el('i', {}, '(sent to others via server)'));
     } else {
         line.append(el('b', {}, String(text)));
     }

@@ -162,3 +162,13 @@ Each journey below is one test, and the test title uses the journey's wording. E
 *As a member of a busy private room, I want everyone's messages to reach everyone once, and the member count to follow people coming and going.*
 - Steps: A, B and C (Alice, Bob and Carol) join the same private room one after another, each after the previous count has shown. A sends a message, then C sends one. C leaves the room, then B leaves.
 - Expected: all three show "Members in chat: 3". Each message shows exactly once on all three pages. A then shows "Carol left the room" with "Members in chat: 2", and "Bob left the room" with "Members in chat: 1".
+
+### 18. A signed-in user sends a message to the others through the server
+*As a signed-in user in a private room, I want to send a message through the server to the other people in the room, and see it once in my own tab.*
+- Steps: the same set-up as journey 14, with the private tab showing everywhere. In A's first tab, A ticks "Send via server (to others)" and sends a message, then sends a second one the same way.
+- Expected: the request to `/api/private-event` carries an `X-Socket-Id` header equal to the socket id that A's first tab shows, and `to_others` is true. A's first tab shows each message once as a gray "You" line marked "(sent to others via server)", and never as a bold broadcast line. B and A's second tab each show each message once as the bold broadcast line, without a name, because the broadcast carries only the text. The message box is cleared.
+
+### 19. A message that cannot be sent through the server is not shown and the draft is kept
+*As a signed-in user, I want a failed send to tell me, and to keep what I typed.*
+- Steps: A joins a private room, ticks "Send via server (to others)", and the test makes `/api/private-event` answer with HTTP 500. A sends a message.
+- Expected: the dialog "The message could not be sent, check the console for details." shows. A's room shows no line for the message, and the message box still holds the text. The test allows the two console errors this request logs.
