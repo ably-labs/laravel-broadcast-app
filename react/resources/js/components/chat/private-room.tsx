@@ -163,7 +163,8 @@ export function PrivateRoom({
         http.transform((data) => ({ ...data, message: text }));
         http.submit(privateEvent(), { headers: { 'X-Socket-Id': id } })
             .then(() => {
-                setDraft('');
+                // Keep what the user typed meanwhile: clear the draft only if it is still the text that was sent
+                setDraft((current) => (current.trim() === text ? '' : current));
                 addMessage(chatMessage('sent', text));
             })
             .catch(onSendError);
