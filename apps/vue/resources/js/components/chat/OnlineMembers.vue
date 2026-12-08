@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useEchoPresence } from '@ably/laravel-echo-vue';
+import { usePresenceChannel } from '@ably/laravel-echo-vue';
 import { computed, onMounted, reactive } from 'vue';
 import { ONLINE_ROOM, replaceMembers } from '@/lib/chat';
 import type { Member } from '@/lib/chat';
@@ -8,7 +8,7 @@ import type { Member } from '@/lib/chat';
 // "Online: N" count. Logging out leaves it, because the logout lands on the Welcome page, which has
 // no app layout.
 
-const presence = useEchoPresence<unknown, 'ably'>(ONLINE_ROOM);
+const presence = usePresenceChannel<'ably'>(ONLINE_ROOM);
 
 // The member set: here() replaces it, joining() adds to it, leaving() removes from it
 const online = reactive(new Map<Member['id'], Member>());

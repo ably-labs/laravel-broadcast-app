@@ -2,7 +2,7 @@
 import {
     echo,
     useEcho,
-    useEchoPresence,
+    usePresenceChannel,
     useSocketId,
 } from '@ably/laravel-echo-vue';
 import { useHttp } from '@inertiajs/vue3';
@@ -82,7 +82,7 @@ const priv = useEcho<{ message?: unknown }, 'ably'>(
     PRIVATE_EVENT,
     (data) => addBroadcast(state, data?.message),
 );
-const pres = useEchoPresence<unknown, 'ably'>(props.name);
+const pres = usePresenceChannel<'ably'>(props.name);
 
 const memberCount = computed(() =>
     state.members ? String(state.members.size) : '–',
