@@ -2,7 +2,8 @@
 import { nextTick, ref, watch } from 'vue';
 import type { ChatMessage } from '@/lib/chat';
 
-// One room's lines: "[time] " then an italic status, "<b>user</b>: text", or a bold broadcast.
+// One room's lines: "[time] " then an italic status, "<b>user</b>: text", "<b>You</b>: text (sent to others
+// via server)" in gray, or a bold broadcast.
 // User text is rendered as text, never as HTML.
 
 const props = defineProps<{ messages: ChatMessage[] }>();
@@ -33,6 +34,7 @@ defineExpose({ scrollToBottom });
             :key="line.id"
             data-testid="message"
             :data-kind="line.kind"
+            :class="{ 'text-muted-foreground': line.kind === 'sent' }"
         >
             <span data-testid="message-time" class="text-muted-foreground"
                 >[{{ line.time }}]</span
@@ -41,6 +43,10 @@ defineExpose({ scrollToBottom });
             <i v-if="line.kind === 'status'">{{ line.text }}</i>
             <template v-else-if="line.kind === 'user'"
                 ><b>{{ line.user }}</b>: {{ line.text }}</template
+            >
+            <template v-else-if="line.kind === 'sent'"
+                ><b>You</b>: {{ line.text }}
+                <i>(sent to others via server)</i></template
             >
             <b v-else>{{ line.text }}</b>
         </div>
