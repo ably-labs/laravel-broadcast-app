@@ -2,8 +2,12 @@
 
 use App\Events\PrivateMessageEvent;
 use App\Events\PublicMessageEvent;
+use App\Models\User;
+use App\Notifications\RoomInvite;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 Route::inertia('/', 'welcome')->name('home');
 
@@ -46,3 +50,27 @@ Route::post('/api/private-event', function (Request $request) {
         broadcast(new PrivateMessageEvent($channelName, $message));
     }
 })->middleware('auth')->name('private-event'); // Only authenticated users are allowed (https://laravel.com/docs/authentication#protecting-routes)
+
+// Invite another user to a room: a Laravel notification on the broadcast channel (the private channel App.Models.User.{id}).
+// The room name follows the channel pattern room-{roomId} of routes/channels.php, and room-online is the reserved always-on room.
+// The sender's name comes from the session, never from the request. The "invite" throttle prefix keeps its limit apart
+// from the public-event one, which signed-in users share by user id.
+Route::post('/api/room-invite', function (Request $request) {
+    /** @var User $sender */
+    $sender = $request->user();
+    $data = $request->validate([
+        'user_id' => ['required', 'integer', 'exists:users,id'],
+        'room' => ['required', 'string', 'max:64', 'regex:/^room-[^.]+$/', 'not_in:room-online'],
+    ]);
+    $recipient = User::findOrFail((int) $data['user_id']);
+    // Compare the models, not the raw input: the integer rule accepts "+5" for user 5
+    if ($recipient->is($sender)) {
+        throw ValidationException::withMessages(['user_id' => 'You cannot invite yourself.']);
+    }
+    // canJoinRoom() takes the part after "room-", as in routes/channels.php (room-{roomId})
+    $roomId = Str::after($data['room'], 'room-');
+    abort_unless($sender->canJoinRoom($roomId) && $recipient->canJoinRoom($roomId), 403);
+    $recipient->notify(new RoomInvite($sender->name, $data['room']));
+
+    return response()->noContent();
+})->middleware(['auth', 'throttle:10,1,invite'])->name('room-invite');
