@@ -6,6 +6,7 @@ test('a registered user signs in', async ({ openGuest, createUser, login, app })
     await expect(page).toHaveURL((url) => url.pathname === app.chatPath);
     await expect(page.locator('[data-testid=chat][data-mode=full]')).toBeVisible();
     await expect(page.getByTestId('connection-status')).toHaveText('connected');
+    await expect(page.getByTestId('online-count')).toHaveText('1');
 });
 
 test('the online count drops when another user signs out', async ({ openUser, logout }) => {
@@ -18,4 +19,6 @@ test('the online count drops when another user signs out', async ({ openUser, lo
     await expect(b.page).toHaveURL((url) => url.pathname === '/');
     await expect(b.page.locator('[data-testid=chat][data-mode=public]')).toBeVisible();
     await expect(b.page.getByTestId('connection-status')).toHaveText('connected');
+    await expect(b.page.getByTestId('online-count')).toHaveCount(0);
+    await expect(a.page.getByTestId('connection-status')).toHaveText('connected');
 });

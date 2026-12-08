@@ -12,6 +12,9 @@ test('a guest broadcasts to a public room', async ({ openGuest }) => {
     await send(a.page, 'first');
     await send(a.page, 'second');
     await expectSeenOnce(a.page, [a.page, b.page], 'broadcast', 'first', 'second');
+
+    await send(b.page, 'reply');
+    await expectSeenOnce(b.page, [a.page, b.page], 'broadcast', 'reply');
 });
 
 test('a guest re-joins a public room they are already in', async ({ openGuest }) => {
@@ -29,6 +32,9 @@ test('a guest re-joins a public room they are already in', async ({ openGuest })
 
     await send(a.page, 'after');
     await expectSeenOnce(a.page, [a.page, b.page], 'broadcast', 'before', 'after');
+
+    await send(b.page, 'reply');
+    await expectSeenOnce(b.page, [a.page, b.page], 'broadcast', 'reply');
 });
 
 // Fails until ably-js waits for a pending detach before attaching (spec RTL4h): https://github.com/ably/ably-pubsub-js/issues/361
@@ -46,6 +52,9 @@ test.fixme('a guest leaves a public room and joins it again', { annotation: { ty
     await send(b.page, 'one');
     await send(b.page, 'two');
     await expectSeenOnce(b.page, [a.page, b.page], 'broadcast', 'one', 'two');
+
+    await send(a.page, 'back again');
+    await expectSeenOnce(a.page, [a.page, b.page], 'broadcast', 'back again');
 });
 
 test('a guest who tries to join a private room is invited to register', async ({ openGuest }) => {
@@ -78,4 +87,15 @@ test('each room tab keeps its own draft and messages', async ({ openGuest }) => 
     await tab(page, one).click();
     await expect(activePane(page).getByTestId('message-input')).toHaveValue('draft one');
     await expect(activePane(page).getByText('only in the first room')).toHaveCount(1);
+
+    // Another guest broadcasts into the room whose pane is hidden: it shows there, and only there.
+    const other = await openGuest();
+    await joinPublic(other.page, two);
+    await send(other.page, 'while you were away');
+    await expect(page.locator(`[data-testid=pane][data-room="${two}"]`).getByText('while you were away')).toHaveCount(1);
+    await expect(activePane(page).getByText('while you were away')).toHaveCount(0);
+    await tab(page, two).click();
+    await expect(activePane(page).getByText('while you were away')).toHaveCount(1);
+    await tab(page, one).click();
+    await expect(activePane(page).getByText('while you were away')).toHaveCount(0);
 });
