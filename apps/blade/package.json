@@ -7,7 +7,7 @@
         "dev": "vite"
     },
     "devDependencies": {
-        "@ably/laravel-echo": "file:../vendor-local/ably-laravel-echo-2.0.0.tgz",
+        "@ably/laravel-echo": "file:../../vendor-local/ably-laravel-echo-2.0.0.tgz",
         "@tailwindcss/vite": "^4.0.0",
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",
