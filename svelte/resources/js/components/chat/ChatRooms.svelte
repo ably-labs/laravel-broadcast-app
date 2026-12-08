@@ -171,6 +171,7 @@
                 id={room.id}
                 name={room.name}
                 me={user.name}
+                meId={user.id}
                 active={room.id === activeId}
                 {onleave}
                 onerror={(id, err) => onerror(id, 'private', err)}
