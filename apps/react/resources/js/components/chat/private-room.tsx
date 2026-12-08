@@ -25,6 +25,7 @@ import {
     typingText,
 } from '@/lib/chat';
 import type { Member } from '@/lib/chat';
+import { setRoomMembers } from '@/lib/online';
 import { privateEvent } from '@/routes';
 
 type Whisper = { user?: string; id?: number; message?: unknown };
@@ -139,6 +140,12 @@ export function PrivateRoom({
             typing.dispose();
         };
     }, [channel, presence, room, typing, onError, user.id]);
+
+    // Share the members with the Online list, which marks who is in the room already
+    useEffect(() => {
+        setRoomMembers(room.name, members);
+    }, [room.name, members]);
+    useEffect(() => () => setRoomMembers(room.name, null), [room.name]);
 
     useEffect(() => {
         if (active) {
