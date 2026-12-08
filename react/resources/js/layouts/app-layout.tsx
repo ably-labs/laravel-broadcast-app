@@ -1,0 +1,27 @@
+import { usePage } from '@inertiajs/react';
+import { ConnectionBar } from '@/components/chat/connection-bar';
+import { OnlineMembers } from '@/components/chat/online-members';
+import AppLayoutTemplate from '@/layouts/app/app-sidebar-layout';
+import type { BreadcrumbItem } from '@/types';
+
+export default function AppLayout({
+    breadcrumbs = [],
+    children,
+}: {
+    breadcrumbs?: BreadcrumbItem[];
+    children: React.ReactNode;
+}) {
+    const { auth } = usePage().props;
+
+    // The layout stays mounted across visits between its pages, so the connection bar and the
+    // "Online" presence channel persist; logging out leaves the layout, which leaves the channel.
+    return (
+        <AppLayoutTemplate breadcrumbs={breadcrumbs}>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-2 text-sm">
+                <ConnectionBar />
+                {auth.user && <OnlineMembers />}
+            </div>
+            {children}
+        </AppLayoutTemplate>
+    );
+}
