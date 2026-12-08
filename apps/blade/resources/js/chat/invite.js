@@ -22,7 +22,11 @@ export function init(user, joinRoom) {
         })
         .listenToAll(logEvent)
         .error((err) => console.error(err));
-    listen();
+    // The browser may restore the switch as it was on a reload
+    dnd = switchElement.checked;
+    if (!dnd) {
+        listen();
+    }
 
     switchElement.addEventListener('change', () => {
         dnd = switchElement.checked;

@@ -15,6 +15,8 @@ let online = null;
 // "room|id" of invites that went out, with the timer that ends their "Invited" label; and the ones being sent
 const invited = new Map();
 const sending = new Set();
+// The latest invite that went out: its status line shows while that invite is still open in the active room
+let lastInvite = null;
 let user;
 let inviteUrl;
 
@@ -69,6 +71,8 @@ function refresh() {
         return { id, name: member.name, room: room?.name, state };
     });
 
+    const status = lastInvite && lastInvite.room === room?.name && invited.has(lastInvite.key);
+    render.inviteStatus(status ? invitedText(lastInvite.name, lastInvite.room) : '');
     render.onlineList(rows, !others.length ? TEXT.nobodyOnline : room ? '' : TEXT.inviteHint, invite);
 }
 
@@ -88,6 +92,8 @@ async function invite({ id, name, room }) {
         sent = true;
     } catch (err) {
         console.error(err);
+        // The line about an earlier invite would be stale now
+        lastInvite = null;
         dialog.alert(TEXT.inviteError);
     }
     sending.delete(key);
@@ -97,7 +103,7 @@ async function invite({ id, name, room }) {
             invited.delete(key);
             refresh();
         }, INVITE_TOAST_MS));
-        render.inviteStatus(invitedText(name, room));
+        lastInvite = { key, name, room };
     }
     refresh();
 }
