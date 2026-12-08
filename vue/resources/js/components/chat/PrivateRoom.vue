@@ -38,6 +38,7 @@ const props = defineProps<{
     id: number;
     name: string;
     me: string;
+    meId: number;
     active: boolean;
 }>();
 const emit = defineEmits<{
@@ -75,7 +76,7 @@ const memberNames = computed(() =>
 
 const onMessage = (data: Whisper) => addUser(state, data?.user, data?.message);
 const onTyping = (data: Whisper) => {
-    if (data?.user) {
+    if (data?.user && data.id !== props.meId) {
         typing.seen(data.user);
     }
 };
@@ -126,7 +127,7 @@ watch(
 );
 
 const sendTyping = throttle(() =>
-    priv.channel().whisper(WHISPER_TYPING, { user: props.me }),
+    priv.channel().whisper(WHISPER_TYPING, { user: props.me, id: props.meId }),
 );
 
 function onKeydown(event: KeyboardEvent): void {
