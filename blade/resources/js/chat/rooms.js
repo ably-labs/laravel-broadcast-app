@@ -122,7 +122,7 @@ export function joinPrivate(name) {
     room.typingTracker = new TypingTracker((names) => {
         room.typing.textContent = typingText(names);
     });
-    const sendTyping = throttle(() => room.channel.whisper(WHISPER_TYPING, { user: user.name }));
+    const sendTyping = throttle(() => room.channel.whisper(WHISPER_TYPING, { user: user.name, id: user.id }));
     room.input.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') {
             sendWhisper(room);
@@ -138,7 +138,7 @@ export function joinPrivate(name) {
         .listen(PRIVATE_EVENT, (data) => append(room, render.message('broadcast', data?.message)))
         .listenForWhisper(WHISPER_MESSAGE, (data) => append(room, render.message('user', data?.message, data?.user)))
         .listenForWhisper(WHISPER_TYPING, (data) => {
-            if (data?.user) {
+            if (data?.user && data.id !== user.id) {
                 room.typingTracker.seen(data.user);
             }
         })
