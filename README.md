@@ -7,6 +7,7 @@ Demo web-chat apps that use [Ably](https://ably.com) for Laravel broadcasting, b
 - Public chat rooms, for guests and signed-in users. Messages are published through Laravel, which broadcasts them to Ably.
 - Registration and login.
 - Private chat rooms for signed-in users, with client-to-client messages, a typing indicator (you never see your own) and presence (who is in the room).
+- In private rooms, an optional "Send via server (to others)" setting sends a message through Laravel instead of as a client event.
 - An "Online" count of the signed-in users on the page.
 - Several rooms open at once, one tab each.
 - The live connection status, and token renewal through `/broadcasting/auth`.

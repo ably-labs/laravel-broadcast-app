@@ -58,7 +58,9 @@ export const activePane = (page: Page) => page.getByTestId('pane').filter({ visi
 export const tab = (page: Page, room: string, type?: 'public' | 'private') =>
     page.locator(`[data-testid=tab][data-room="${room}"]${type ? `[data-type=${type}]` : ''}`);
 
-export const messages = (page: Page, kind: 'status' | 'user' | 'broadcast', text: string) =>
+export type MessageKind = 'status' | 'user' | 'broadcast' | 'sent';
+
+export const messages = (page: Page, kind: MessageKind, text: string) =>
     activePane(page).locator(`[data-testid=message][data-kind=${kind}]`, { hasText: text });
 
 /** Open the join dialog and submit a room name, without waiting for the result. */
@@ -95,15 +97,25 @@ let sentinels = 0;
 /**
  * Every page shows each text exactly once. The sender then sends one more message and waits until every page
  * shows it. Messages arrive in order, so a duplicate of an earlier one would be there by then.
+ *
+ * When the sender's own line has another kind than the others' lines (a message sent through the server shows
+ * as `sent` for the sender and as `broadcast` for everyone else), pass the sender's kind first; the sender
+ * must then show no line of the others' kind for these texts.
  */
-export async function expectSeenOnce(sender: Page, pages: Page[], kind: 'status' | 'user' | 'broadcast', ...texts: string[]) {
+export async function expectSeenOnceAs(sender: Page, others: Page[], senderKind: MessageKind, othersKind: MessageKind, ...texts: string[]) {
     const sentinel = `end-of-messages-${++sentinels}`;
     await send(sender, sentinel);
-    for (const page of pages) await expect(messages(page, kind, sentinel)).toHaveCount(1);
-    for (const page of pages) {
-        for (const text of [...texts, sentinel]) await expect(messages(page, kind, text)).toHaveCount(1);
+    await expect(messages(sender, senderKind, sentinel)).toHaveCount(1);
+    for (const page of others) await expect(messages(page, othersKind, sentinel)).toHaveCount(1);
+    for (const text of [...texts, sentinel]) {
+        await expect(messages(sender, senderKind, text)).toHaveCount(1);
+        if (senderKind !== othersKind) await expect(messages(sender, othersKind, text)).toHaveCount(0);
+        for (const page of others) await expect(messages(page, othersKind, text)).toHaveCount(1);
     }
 }
+
+export const expectSeenOnce = (sender: Page, pages: Page[], kind: MessageKind, ...texts: string[]) =>
+    expectSeenOnceAs(sender, pages.filter((page) => page !== sender), kind, kind, ...texts);
 
 export const test = base.extend<Fixtures & TestOptions>({
     // Replaced by the project's value in playwright.config.ts.
