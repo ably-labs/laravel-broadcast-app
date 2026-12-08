@@ -23,6 +23,8 @@ node run.mjs --apps blade
 
 `--apps` takes a comma-separated list of the apps that have a file in [`apps/`](apps); without it, every app in the repository that has such a file is tested. Any other argument goes to Playwright, for example `node run.mjs --apps blade --grep "public room"`. Set `E2E_PHP` if PHP is not `php` on your path.
 
+`e2e/apps/` holds the app definitions: `e2e/apps/<app>.ts` describes the app in `apps/<app>`. It is a different folder from the repository's top-level `apps/`, which holds the apps themselves.
+
 There is nothing to put in any `.env` file: the run needs no Ably key of its own, and it never reads or writes your `.env`.
 
 The run rebuilds the app's assets against the sandbox, and rebuilds them for production when it ends. Run it in a fresh clone or a `git worktree` if you want to keep your own build, or pass `--keep-build` to skip the final rebuild (the app then keeps pointing at the sandbox until you run `npm run build` again). The run stops if the app has a running Vite dev server (`public/hot`) or a configuration cache (`bootstrap/cache/config.php`).
