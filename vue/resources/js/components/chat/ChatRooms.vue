@@ -169,6 +169,7 @@ function onAlert(text: string): void {
                 :id="room.id"
                 :name="room.name"
                 :me="user.name"
+                :me-id="user.id"
                 :active="room.id === activeId"
                 @leave="onLeave"
                 @error="(id, err) => onError(id, 'private', err)"
