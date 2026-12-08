@@ -35,6 +35,7 @@
         id,
         name,
         me,
+        meId,
         active,
         onleave,
         onerror,
@@ -43,6 +44,7 @@
         id: number;
         name: string;
         me: string;
+        meId: number;
         active: boolean;
         onleave: (id: number) => void;
         onerror: (id: number, err: unknown) => void;
@@ -78,7 +80,7 @@
 
     const onMessage = (data: Whisper) => addUser(room, data?.user, data?.message);
     const onTyping = (data: Whisper) => {
-        if (data?.user) {
+        if (data?.user && data.id !== meId) {
             typing.seen(data.user);
         }
     };
@@ -124,7 +126,7 @@
     });
 
     const sendTyping = throttle(() =>
-        priv.channel().whisper(WHISPER_TYPING, { user: me }),
+        priv.channel().whisper(WHISPER_TYPING, { user: me, id: meId }),
     );
 
     function onkeydown(event: KeyboardEvent): void {

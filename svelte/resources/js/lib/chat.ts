@@ -60,6 +60,7 @@ export type Member = {
 
 export type Whisper = {
     user?: string;
+    id?: number;
     message?: unknown;
 };
 
