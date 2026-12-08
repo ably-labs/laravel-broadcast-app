@@ -1,6 +1,8 @@
 <script lang="ts">
     import { page, router } from '@inertiajs/svelte';
+    import { untrack } from 'svelte';
     import ChatDialog from '@/components/chat/ChatDialog.svelte';
+    import OnlineList from '@/components/chat/OnlineList.svelte';
     import PrivateRoom from '@/components/chat/PrivateRoom.svelte';
     import PublicRoom from '@/components/chat/PublicRoom.svelte';
     import { Button } from '@/components/ui/button';
@@ -12,6 +14,7 @@
         removeRoom,
     } from '@/lib/chat';
     import type { RoomRef, RoomType } from '@/lib/chat';
+    import { invite, takeJoin } from '@/lib/invite.svelte';
     import { toUrl } from '@/lib/utils';
     import { dashboard, register } from '@/routes';
 
@@ -119,9 +122,30 @@
     function onalert(text: string): void {
         void dialog?.alert(text);
     }
+
+    function oninviteerror(err: unknown): void {
+        console.error(err);
+        onalert(TEXT.inviteError);
+    }
+
+    // The Online list offers invites to the active room when it is private
+    const activePrivate = $derived(
+        rooms.find((room) => room.id === activeId && room.type === 'private')?.name ?? null,
+    );
+
+    // A toast's Join from another page asks for its room to open here
+    $effect(() => {
+        if (invite.pendingJoin && mode === 'full' && user) {
+            const name = takeJoin();
+            if (name) {
+                untrack(() => open('private', name));
+            }
+        }
+    });
 </script>
 
-<div data-testid="chat" data-mode={mode}>
+<div class={mode === 'full' && user ? 'lg:flex lg:gap-6' : undefined}>
+<div data-testid="chat" data-mode={mode} class="min-w-0 flex-1">
     <div class="flex flex-wrap gap-2">
         <Button
             type="button"
@@ -181,4 +205,10 @@
     {/each}
 
     <ChatDialog bind:this={dialog} />
+</div>
+{#if mode === 'full' && user}
+    <aside class="mt-3 shrink-0 lg:mt-0 lg:w-64">
+        <OnlineList activeRoom={activePrivate} me={user.id} onerror={oninviteerror} />
+    </aside>
+{/if}
 </div>
