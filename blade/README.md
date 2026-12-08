@@ -138,6 +138,8 @@ Signing in, registering and signing out are ordinary form posts followed by a fu
 
 - `resources/js/echo.js` creates `window.Echo`. The chat code is in `resources/js/chat/`.
 - Messages to public rooms are sent with `fetch` to `/api/public-event`, with the page's CSRF token. Laravel broadcasts them to Ably.
+- Messages to private rooms are client events (whispers) that go from browser to browser. Each private room also has a "Send via server (to others)" checkbox, off by default and not remembered. When it is on, Send posts the message with `fetch` to `/api/private-event`, with the CSRF token and the connection's socket id (`window.Echo.socketId()`) in the `X-Socket-Id` header, and Laravel broadcasts it to the other members with `toOthers()`. The sender is left out of that broadcast, so it adds its own gray "You" line, marked "(sent to others via server)", when the request succeeds. If the request fails, a dialog shows and the draft stays. Send is disabled, with a hint, while the box is ticked and the connection has no socket id yet.
+- Everyone else in the room, including your other tabs, sees the server-sent message as a bold line. That line has no author, because `PrivateMessageEvent` carries only the room name and the text.
 
 ## 10. Browser tests for this app
 

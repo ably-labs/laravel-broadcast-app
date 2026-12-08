@@ -32,7 +32,7 @@ Route::post('/api/public-event', function (Request $request) {
 
 // Private broadcast for an authenticated user.
 // If request throttling is enabled, it will be per user session instead of ip address.
-// This route is currently unused, client-events are used instead.
+// Used by the private room's "Send via server (to others)" option; without it, client events are used.
 Route::post('/api/private-event', function (Request $request) {
     $channelName = (string) $request->post('channelName');
     $message = $request->post('message');
