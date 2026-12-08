@@ -136,10 +136,8 @@ export function message(kind, text, user) {
         line.append(el('b', {}, String(user)), `: ${text}`);
     } else if (kind === 'sent') {
         line.append(el('b', {}, 'You'), `: ${text} `, el('i', {}, '(sent to others via server)'));
-    } else if (kind === 'broadcast') {
-        line.append(el('b', {}, String(text)));
     } else {
-        throw new Error(`unknown message kind: ${kind}`);
+        line.append(el('b', {}, String(text)));
     }
 
     return line;
