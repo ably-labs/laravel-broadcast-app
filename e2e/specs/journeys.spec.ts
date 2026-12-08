@@ -101,7 +101,7 @@ test('everyone in a three-person room gets every message once', async ({ openUse
     await expect(count(alice.page)).toHaveText('1');
 });
 
-test('a signed-in user sends a message to the others through the server', async ({ openUser }) => {
+test('a signed-in user sends a message to the others through the server', async ({ app, openUser }) => {
     const { pages, privateRoom, show } = await aliceInTwoTabsAndBob(openUser);
     const [tab1, tab2, bob] = pages;
     await show(privateRoom);
@@ -122,7 +122,7 @@ test('a signed-in user sends a message to the others through the server', async 
 
     // The sender shows its own gray line once; the others, Alice's second tab included, get the bold broadcast once.
     await expect(messages(tab1, 'sent', 'via-server-1')).toHaveCount(1);
-    await expect(messages(tab1, 'sent', 'via-server-1')).toHaveClass(/text-gray-500/);
+    await expect(messages(tab1, 'sent', 'via-server-1')).toHaveClass(new RegExp(`(^|\\s)${app.mutedTextClass}(\\s|$)`));
     await expect(messages(tab1, 'broadcast', 'via-server-1')).toHaveCount(0);
     await expect(activePane(tab1).getByTestId('message-input')).toHaveValue('');
     for (const page of [tab2, bob]) await expect(messages(page, 'broadcast', 'via-server-1')).toHaveCount(1);
