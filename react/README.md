@@ -149,6 +149,8 @@ Signing in (it lands on `/dashboard`), registering and signing out (it goes back
 - Echo is configured once in `resources/js/app.tsx` with `configureEcho`, which only stores the settings.
 - The Ably connection is created by the first Echo hook that runs (a hook is a function a component calls to use Echo, for example to join a channel). The hooks skip server-side rendering, so the server never opens an Ably connection.
 - The public rooms are on the welcome page, so guests can use them. The Online list is in the signed-in layout, and the private rooms are on the dashboard, so they only exist while someone is signed in.
+- Messages to private rooms are client events (whispers) that go from browser to browser. Each private room also has a "Send via server (to others)" checkbox, off by default and not remembered. When it is on, Send posts the message with `useHttp` to `/api/private-event`, with the connection's socket id (`useSocketId`) in the `X-Socket-Id` header, and Laravel broadcasts it to the other members with `toOthers()`. The sender is left out of that broadcast, so it adds its own gray "You" line, marked "(sent to others via server)", when the request succeeds. If the request fails, a dialog shows and the draft stays. Send is disabled, with a hint, while the box is ticked and the connection has no socket id yet.
+- Everyone else in the room, including your other tabs, sees the server-sent message as a bold line. That line has no author, because `PrivateMessageEvent` carries only the room name and the text.
 
 ### Server-side rendering settings
 

@@ -10,7 +10,8 @@ export function appendMessage(
 }
 
 /**
- * A room's lines: "[time] " then an italic status, "<b>user</b>: text", or a bold broadcast.
+ * A room's lines: "[time] " then an italic status, "<b>user</b>: text", "<b>You</b>: text (sent to others
+ * via server)" in gray, or a bold broadcast.
  * User text is rendered as text, never as HTML.
  */
 export function MessageList({
@@ -40,6 +41,11 @@ export function MessageList({
                     key={message.id}
                     data-testid="message"
                     data-kind={message.kind}
+                    className={
+                        message.kind === 'sent'
+                            ? 'text-muted-foreground'
+                            : undefined
+                    }
                 >
                     <span
                         data-testid="message-time"
@@ -51,6 +57,12 @@ export function MessageList({
                     {message.kind === 'user' && (
                         <>
                             <b>{message.user}</b>: {message.text}
+                        </>
+                    )}
+                    {message.kind === 'sent' && (
+                        <>
+                            <b>You</b>: {message.text}{' '}
+                            <i>(sent to others via server)</i>
                         </>
                     )}
                     {message.kind === 'broadcast' && <b>{message.text}</b>}

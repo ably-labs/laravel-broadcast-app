@@ -6,7 +6,7 @@ export type RoomType = 'public' | 'private';
 /** An open room (one tab). `id` is unique per join, so leaving and joining a room again mounts it afresh. */
 export type RoomRef = { id: number; name: string; type: RoomType };
 
-export type MessageKind = 'status' | 'user' | 'broadcast';
+export type MessageKind = 'status' | 'user' | 'sent' | 'broadcast';
 
 export type ChatMessage = {
     id: number;
