@@ -1,5 +1,5 @@
 import { createInertiaApp } from '@inertiajs/svelte';
-import { mount } from 'svelte';
+import { mount, unmount } from 'svelte';
 import InviteRoot from '@/components/chat/InviteRoot.svelte';
 import AppLayout from '@/layouts/AppLayout.svelte';
 import AuthLayout from '@/layouts/AuthLayout.svelte';
@@ -33,21 +33,18 @@ void createInertiaApp({
     },
     withApp(context, { ssr, page }) {
         // The toasts and the invite listener live in an app of their own beside the pages, so the user channel
-        // stays attached while the user moves between pages. The host is reused when the module is evaluated again
-        // (hot reload), so there is only ever one.
+        // stays attached while the user moves between pages. A hot reload runs this again, so the old one goes first.
         if (!ssr) {
-            const host =
-                document.getElementById('invite-root') ??
-                document.body.appendChild(
-                    Object.assign(document.createElement('div'), {
-                        id: 'invite-root',
-                    }),
-                );
-            host.replaceChildren();
-            mount(InviteRoot, {
+            const host = document.createElement('div');
+            document.body.append(host);
+            const inviteApp = mount(InviteRoot, {
                 target: host,
                 context,
                 props: { initialUserId: page.props.auth?.user?.id ?? null },
+            });
+            import.meta.hot?.dispose(() => {
+                void unmount(inviteApp);
+                host.remove();
             });
         }
     },
