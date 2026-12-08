@@ -13,3 +13,9 @@ Broadcast::channel('room-{roomId}', function (User $user, $roomId) {
 
     return false;
 });
+
+// The private channel Laravel sends a user's notifications to (App.Models.User.{id}): only that user may listen,
+// and listening is all the token allows.
+Broadcast::channel('App.Models.User.{id}', function (User $user, $id) {
+    return (int) $user->id === (int) $id ? ['ably-capability' => ['subscribe']] : false;
+});
