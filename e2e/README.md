@@ -8,12 +8,12 @@ You need PHP 8.3 or later, Composer, and Node.js 22.18 or later, within the rang
 
 ```sh
 # once, for each app you want to test (blade, react, vue or svelte)
-cd blade        # or react, vue, svelte
+cd apps/blade        # or react, vue, svelte
 composer install
 npm ci
 
 # once, for the tests
-cd ../e2e
+cd ../../e2e
 npm ci
 npx playwright install chromium   # explicit, because npm may skip install scripts
 

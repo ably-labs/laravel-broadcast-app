@@ -1,6 +1,6 @@
 # Chat app: Blade
 
-The Laravel 13 Blade app of this demo: the Laravel skeleton with Blade views and plain JavaScript, Fortify for sign-in, and Ably's Laravel Echo (`@ably/laravel-echo`) in the browser. It runs at http://127.0.0.1:8000. For the other apps and the repository layout, see the [root README](../README.md).
+The Laravel 13 Blade app of this demo: the Laravel skeleton with Blade views and plain JavaScript, Fortify for sign-in, and Ably's Laravel Echo (`@ably/laravel-echo`) in the browser. It runs at http://127.0.0.1:8000. For the other apps and the repository layout, see the [root README](../../README.md).
 
 ## 1. Requirements
 
@@ -16,7 +16,7 @@ Quick start: `composer setup`, then configure Ably (step 3), then `composer dev`
 From the repository root:
 
 ```sh
-cd blade
+cd apps/blade
 composer setup
 ```
 
@@ -143,16 +143,16 @@ Signing in, registering and signing out are ordinary form posts followed by a fu
 
 ## 10. Browser tests for this app
 
-The Playwright tests in [`../e2e`](../e2e) run the chat journeys against this app with a temporary Ably sandbox app, so they need no Ably key. Set the app up first (step 2). The run stops if the app has a running Vite dev server (`public/hot`) or a cached configuration (`bootstrap/cache/config.php`); see the [browser test README](../e2e/README.md).
+The Playwright tests in [`../../e2e`](../../e2e) run the chat journeys against this app with a temporary Ably sandbox app, so they need no Ably key. Set the app up first (step 2). The run stops if the app has a running Vite dev server (`public/hot`) or a cached configuration (`bootstrap/cache/config.php`); see the [browser test README](../../e2e/README.md).
 
 ```sh
-cd ../e2e
+cd ../../e2e
 npm ci
 npx playwright install chromium
 node run.mjs --apps blade
 ```
 
-See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds this app's assets. To watch and run the tests interactively, add `--ui` (see [Run the tests from the Playwright UI](../e2e/README.md#run-the-tests-from-the-playwright-ui)).
+See [`../../e2e/README.md`](../../e2e/README.md) for the details. The run rebuilds this app's assets. To watch and run the tests interactively, add `--ui` (see [Run the tests from the Playwright UI](../../e2e/README.md#run-the-tests-from-the-playwright-ui)).
 
 ## 11. Troubleshooting
 

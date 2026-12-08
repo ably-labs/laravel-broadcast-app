@@ -1,6 +1,6 @@
 # Chat app: Vue
 
-The Laravel 13 Vue app of this demo: the official Vue starter kit, kept as generated, with Inertia 3, Fortify for sign-in and Ably's Laravel Echo adapter (`@ably/laravel-echo-vue`). It runs at http://127.0.0.1:8002. For the other apps and the repository layout, see the [root README](../README.md).
+The Laravel 13 Vue app of this demo: the official Vue starter kit, kept as generated, with Inertia 3, Fortify for sign-in and Ably's Laravel Echo adapter (`@ably/laravel-echo-vue`). It runs at http://127.0.0.1:8002. For the other apps and the repository layout, see the [root README](../../README.md).
 
 ## 1. Requirements
 
@@ -16,7 +16,7 @@ Quick start: `composer setup`, then configure Ably (step 3), then `composer dev`
 From the repository root:
 
 ```sh
-cd vue
+cd apps/vue
 composer setup
 ```
 
@@ -164,16 +164,16 @@ Signing in (it lands on `/dashboard`), registering and signing out (it goes back
 
 ## 10. Browser tests for this app
 
-The Playwright tests in [`../e2e`](../e2e) run the chat journeys against this app with a temporary Ably sandbox app, so they need no Ably key. Set the app up first (step 2). The run stops if the app has a running Vite dev server (`public/hot`) or a cached configuration (`bootstrap/cache/config.php`); see the [browser test README](../e2e/README.md).
+The Playwright tests in [`../../e2e`](../../e2e) run the chat journeys against this app with a temporary Ably sandbox app, so they need no Ably key. Set the app up first (step 2). The run stops if the app has a running Vite dev server (`public/hot`) or a cached configuration (`bootstrap/cache/config.php`); see the [browser test README](../../e2e/README.md).
 
 ```sh
-cd ../e2e
+cd ../../e2e
 npm ci
 npx playwright install chromium
 node run.mjs --apps vue
 ```
 
-See [`../e2e/README.md`](../e2e/README.md) for the details. The run rebuilds this app's assets with `npm run build` when it ends (unless you pass `--keep-build`); the server-side rendering bundle in `bootstrap/ssr` is left as it was. To watch and run the tests interactively, add `--ui` (see [Run the tests from the Playwright UI](../e2e/README.md#run-the-tests-from-the-playwright-ui)).
+See [`../../e2e/README.md`](../../e2e/README.md) for the details. The run rebuilds this app's assets with `npm run build` when it ends (unless you pass `--keep-build`); the server-side rendering bundle in `bootstrap/ssr` is left as it was. To watch and run the tests interactively, add `--ui` (see [Run the tests from the Playwright UI](../../e2e/README.md#run-the-tests-from-the-playwright-ui)).
 
 ## 11. Troubleshooting
 
