@@ -54,6 +54,7 @@ Things to know:
 - Stopping cleans up like a normal run: the sandbox app is deleted, the app server is stopped, and the assets are rebuilt for production unless you passed `--keep-build`. The sandbox app lives for the whole session, so there is no time limit on the session.
 - Use one app at a time. With `--apps blade,svelte --ui` the second app's UI only opens after you close the first app's window; Ctrl+C stops the whole run.
 - The tests run one at a time, because the "Online" list is shared by everyone signed in to an app. The two leave-and-rejoin journeys are marked as skipped (`fixme`) until [the ably-js issue](https://github.com/ably/ably-pubsub-js/issues/361) is fixed.
+- Going back and forth between Welcome and the dashboard in the starter-kit apps can log an Ably detach error (90001) while the layout's Online presence channel is left and rejoined; the journeys avoid that round trip. This is the same known ably-js issue, https://github.com/ably/ably-pubsub-js/issues/361. Invites are not affected, because the invite listener stays subscribed.
 - `--debug` and the other Playwright options go through as well, for example `--grep`.
 - After the session, `npx playwright show-report` opens the HTML report of the last run you started in the UI (each run replaces it).
 
@@ -67,11 +68,11 @@ Things to know:
 - Every app has its own port, set in its file in [`apps/`](apps) (Blade uses 18000), so the tests never talk to a development server on the usual ports. The server is always started fresh and never reused.
 - Waits are tight on purpose, since delivery takes about a second: 5 s for messages, presence lines, counts and dialogs, and 10 s where a fresh connection or a token-authenticated channel attach is involved (the `connected` status, "Subscribed to ...", and the member count right after a fresh join, because the first presence sync is the slowest step). On CI, each test gets up to two retries: a test that passes on a retry passes the run but is reported as flaky (a warning annotation on the workflow run, and in the HTML report), and a test that fails every attempt fails the run.
 - Each test uses its own users and room names (unique across workers too: Playwright starts a new worker after a failure), and the tests run one at a time, because the "Online" list is shared by everyone signed in to an app.
-- To add an app, add its file to [`apps/`](apps): its port, the page a signed-in user lands on, and the selectors for the login form and the logout menu. The tests are the same for every app.
+- To add an app, add its file to [`apps/`](apps): its port, the page a signed-in user lands on, a signed-in page that is not the chat page (`awayPath`, if it has one), the signed-in pages in the order they link to each other (`signedInPaths`), and the selectors for the login form and the logout menu. The tests are the same for every app.
 
 ## What these tests cover
 
-Each journey below is one test, and the test title uses the journey's wording. Every journey runs against each app (Blade, React, Vue and Svelte) on a fresh Ably sandbox app. "Home" is `/` for every app. "The chat page" is `/` in the Blade app and `/dashboard` in the starter-kit apps. Users A and B are two separate browsers (Playwright contexts) with their own cookies. Room names are unique per run.
+Each journey below is one test, and the test title uses the journey's wording. Every journey runs against each app (Blade, React, Vue and Svelte) on a fresh Ably sandbox app. "Home" is `/` for every app. "The chat page" is `/` in the Blade app and `/dashboard` in the starter-kit apps. Users A and B are two separate browsers (Playwright contexts) with their own cookies. Room names are unique per run. The invite journeys give their users unique names too, so a person's row and toast can be found by name; the texts below still say Alice and Bob.
 
 ### 1. A guest broadcasts to a public room
 *As a guest, I want to broadcast a message to a public room so that everyone in that room sees it.*
@@ -179,3 +180,33 @@ Each journey below is one test, and the test title uses the journey's wording. E
 *As a signed-in user, I want what I type while a message is on its way to stay in the message box.*
 - Steps: A joins a private room and ticks "Send via server (to others)". The test holds the request to `/api/private-event`, A sends a message, types the next one while the request is held, and then the test lets the request through.
 - Expected: A's room shows the sent message once as the gray "You" line, and the message box still holds the text typed meanwhile.
+
+### 21. A signed-in user invites someone on another page, who joins the room from the toast
+*As a signed-in user in a private room, I want to invite someone who is online elsewhere in the app, and see them arrive.*
+- Steps: Alice signs in. Bob signs in and has a second tab on another signed-in page (in the Blade app, a second chat page with no room open). Alice joins a private room and clicks Invite next to Bob in her Online list. Later she opens a second private room and invites Bob there too.
+- Expected: Alice's button says "Invited" and a line says "Invited Bob to <room>". Each of Bob's tabs shows one toast, "Alice invited you to <room>", and Alice shows none. Join on Bob's other-page tab opens the room there and closes that toast; his first tab keeps its own. Alice's member list shows Bob, and his row says "in <room>" without an Invite button. After the second invite, Bob's first tab shows exactly two toasts and the other tab exactly one, so nothing arrived twice.
+
+### 22. The Online list offers Invite only for others not in the room
+*As a signed-in user, I want the list to offer Invite only where it makes sense.*
+- Steps: Alice has two tabs, and Bob has two tabs. With no room open, Alice's list shows Bob and a hint, without an Invite button. Alice joins a private room. Bob joins the same room in one tab, and then leaves it. Alice's second tab joins the room as well. Alice then opens a public room.
+- Expected: in the private room, Bob has one row (although he has two tabs) with one Invite button, and Alice is never listed, in either of her tabs. When Bob is in the room his row says "in <room>" without a button, and the button returns after he leaves. With the public room showing, the buttons are gone and the hint is back.
+
+### 23. Do not disturb drops invites and does not queue them
+*As someone who is busy, I want invites to stop showing, and not to pile up for later.*
+- Steps: Alice joins two private rooms. Bob, with no rooms, ticks "Do not disturb". Alice invites him to the first room, and the test waits until Bob's page has logged the event. Bob unticks it, and Alice invites him to the second room.
+- Expected: after the first invite Bob shows no toast. After the second he shows exactly one, for the second room, and none for the first.
+
+### 24. An invite that cannot be sent is reported
+*As a signed-in user, I want to be told when an invitation did not go out.*
+- Steps: Alice joins a private room, and the test makes `/api/room-invite` answer with HTTP 500. Alice clicks Invite next to Bob. Then the test lets the request through and Alice clicks Invite again. The test allows the two console errors the failed request logs.
+- Expected: the dialog "The invitation could not be sent, check the console for details." shows, the button is "Invite" again, no "Invited" line shows, and Bob shows no toast. After the second click Bob shows exactly one toast.
+
+### 25. An invite reaches someone who has moved between pages
+*As someone who uses several pages of the app, I want invites to reach me wherever I am, once.*
+- Steps: Bob loads the first signed-in page and moves on to the others through their links (in the starter-kit apps: Welcome, the dashboard, then Settings). Alice joins a private room and invites him. Bob clicks Join. Then Bob signs out.
+- Expected: Bob's page asked to authorize his user channel only once during the whole walk, and shows the invite as exactly one toast. Join opens the room. After he signs out, his row is gone from Alice's list, so she cannot invite him, and his page shows no invite state and no toast.
+
+### 26. A guest sees no Online list and opens no user channel
+*As a guest, I am never offered invitations.*
+- Steps: a guest joins a public room. Alice signs in.
+- Expected: the guest's page asked to authorize no user channel, and has no Online list, Do not disturb or invite state. Alice's page asked only for her own user channel, and shows the Online list.
