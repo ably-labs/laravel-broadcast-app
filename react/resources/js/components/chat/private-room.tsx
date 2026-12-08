@@ -18,7 +18,7 @@ import {
 } from '@/lib/chat';
 import type { Member } from '@/lib/chat';
 
-type Whisper = { user?: string; message?: unknown };
+type Whisper = { user?: string; id?: number; message?: unknown };
 
 /**
  * A private room: a private channel for events and client events (whispers), and a presence channel of the same
@@ -63,7 +63,7 @@ export function PrivateRoom({
             addMessage(chatMessage('user', data?.message, data?.user));
         };
         const onTyping = (data: Whisper) => {
-            if (data?.user) {
+            if (data?.user && data.id !== user.id) {
                 typing.seen(data.user);
             }
         };
@@ -120,7 +120,7 @@ export function PrivateRoom({
             privateChannel.stopListeningForWhisper(WHISPER_TYPING, onTyping);
             typing.dispose();
         };
-    }, [channel, presence, room, typing, onError]);
+    }, [channel, presence, room, typing, onError, user.id]);
 
     useEffect(() => {
         if (active) {
@@ -131,9 +131,12 @@ export function PrivateRoom({
     const sendTyping = useMemo(
         () =>
             throttle(() => {
-                channel.channel()?.whisper(WHISPER_TYPING, { user: user.name });
+                channel.channel()?.whisper(WHISPER_TYPING, {
+                    user: user.name,
+                    id: user.id,
+                });
             }),
-        [channel, user.name],
+        [channel, user.name, user.id],
     );
 
     // A client event to the other members; the sender shows its own line unless Echo echoes it back
