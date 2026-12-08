@@ -1,9 +1,17 @@
-import { echo, useEcho, useEchoPresence } from '@ably/laravel-echo-react';
+import {
+    echo,
+    useEcho,
+    useEchoPresence,
+    useSocketId,
+} from '@ably/laravel-echo-react';
+import { useHttp } from '@inertiajs/react';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { MessageList, appendMessage } from '@/components/chat/message-list';
 import type { RoomProps } from '@/components/chat/public-room';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     PRIVATE_EVENT,
     TypingTracker,
@@ -17,6 +25,7 @@ import {
     typingText,
 } from '@/lib/chat';
 import type { Member } from '@/lib/chat';
+import { privateEvent } from '@/routes';
 
 type Whisper = { user?: string; id?: number; message?: unknown };
 
@@ -37,6 +46,15 @@ export function PrivateRoom({
     const [typingNames, setTypingNames] = useState<string[]>([]);
     const [typing] = useState(() => new TypingTracker(setTypingNames));
     const [draft, setDraft] = useState('');
+    // "Send via server (to others)": off by default and not remembered, like the draft
+    const [viaServer, setViaServer] = useState(false);
+    const socketId = useSocketId();
+    // The JSON body for POST /api/private-event (sent with the X-XSRF-TOKEN header)
+    const http = useHttp({
+        channelName: room.name,
+        message: '',
+        to_others: true,
+    });
     const inputRef = useRef<HTMLInputElement>(null);
     const channel = useEcho<{ message?: unknown }, 'ably'>(
         room.name,
@@ -139,10 +157,31 @@ export function PrivateRoom({
         [channel, user.name, user.id],
     );
 
+    // Laravel broadcasts to the other members only (toOthers, using the X-Socket-Id header), so the sender adds
+    // its own line. The draft is cleared only once the server accepted the message.
+    const sendViaServer = (text: string, id: string) => {
+        http.transform((data) => ({ ...data, message: text }));
+        http.submit(privateEvent(), { headers: { 'X-Socket-Id': id } })
+            .then(() => {
+                setDraft('');
+                addMessage(chatMessage('sent', text));
+            })
+            .catch(onSendError);
+    };
+
+    // Whether Send has to wait for the connection's socket id
+    const waiting = viaServer && !socketId;
+
     // A client event to the other members; the sender shows its own line unless Echo echoes it back
     const send = () => {
         const text = draft.trim();
-        if (!text) {
+        if (!text || waiting) {
+            return;
+        }
+
+        if (viaServer && socketId) {
+            sendViaServer(text, socketId);
+
             return;
         }
 
@@ -220,8 +259,36 @@ export function PrivateRoom({
                     }
                 }}
             />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Label
+                    title="Posts the message to /api/private-event with this connection's socket id, and Laravel broadcasts it to the other members."
+                    className="gap-2"
+                >
+                    <Checkbox
+                        data-testid="send-via-server"
+                        checked={viaServer}
+                        onCheckedChange={(checked) =>
+                            setViaServer(checked === true)
+                        }
+                    />
+                    Send via server (to others)
+                </Label>
+                {waiting && (
+                    <span
+                        data-testid="send-hint"
+                        className="text-sm text-muted-foreground"
+                    >
+                        Waiting for the connection...
+                    </span>
+                )}
+            </div>
             <div className="flex justify-between gap-2">
-                <Button type="button" data-testid="send" onClick={send}>
+                <Button
+                    type="button"
+                    data-testid="send"
+                    onClick={send}
+                    disabled={waiting}
+                >
                     Send client message
                 </Button>
                 <Button
