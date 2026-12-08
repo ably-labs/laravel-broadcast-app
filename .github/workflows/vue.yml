@@ -3,9 +3,9 @@ name: vue
 on:
   push:
     branches: [main, v2]
-    paths: ['vue/**', 'e2e/**', 'vendor-local/**', '.github/workflows/vue.yml']
+    paths: ['apps/vue/**', 'e2e/**', 'vendor-local/**', '.github/workflows/vue.yml']
   pull_request:
-    paths: ['vue/**', 'e2e/**', 'vendor-local/**', '.github/workflows/vue.yml']
+    paths: ['apps/vue/**', 'e2e/**', 'vendor-local/**', '.github/workflows/vue.yml']
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: vue
+        working-directory: apps/vue
 
     strategy:
       fail-fast: false
@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: vue/package-lock.json
+          cache-dependency-path: apps/vue/package-lock.json
 
       - name: Setup Application
         run: composer setup
@@ -77,16 +77,16 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: |
-            vue/package-lock.json
+            apps/vue/package-lock.json
             e2e/package-lock.json
 
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist
-        working-directory: vue
+        working-directory: apps/vue
 
       - name: Install app npm dependencies
         run: npm ci
-        working-directory: vue
+        working-directory: apps/vue
 
       - name: Install test npm dependencies
         run: npm ci

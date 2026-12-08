@@ -62,11 +62,11 @@ function preflight(app) {
     const name = app.name;
     const dir = dirFor(app);
     const problems = [];
-    if (!existsSync(path.join(dir, 'vendor'))) problems.push(`${name}/vendor is missing: run "composer install" in ${name}`);
-    if (!existsSync(path.join(dir, 'node_modules'))) problems.push(`${name}/node_modules is missing: run "npm ci" in ${name}`);
-    if (existsSync(path.join(dir, 'public/hot'))) problems.push(`${name}/public/hot exists: stop the Vite dev server first`);
+    if (!existsSync(path.join(dir, 'vendor'))) problems.push(`apps/${name}/vendor is missing: run "composer install" in apps/${name}`);
+    if (!existsSync(path.join(dir, 'node_modules'))) problems.push(`apps/${name}/node_modules is missing: run "npm ci" in apps/${name}`);
+    if (existsSync(path.join(dir, 'public/hot'))) problems.push(`apps/${name}/public/hot exists: stop the Vite dev server first`);
     if (existsSync(path.join(dir, 'bootstrap/cache/config.php'))) {
-        problems.push(`${name}/bootstrap/cache/config.php exists: run "php artisan config:clear" in ${name}`);
+        problems.push(`apps/${name}/bootstrap/cache/config.php exists: run "php artisan config:clear" in apps/${name}`);
     }
     return problems;
 }
@@ -110,7 +110,7 @@ async function runApp(app, options) {
         if (!existsSync(dbFile)) writeFileSync(dbFile, '');
         if (aborting) return 130;
         // migrate:fresh wipes the database, so make sure it is the throwaway one the child will actually use.
-        if (env.DB_DATABASE !== path.join(dir, 'database', 'e2e.sqlite')) throw new Error(`refusing to reset ${env.DB_DATABASE}: it is not ${name}/database/e2e.sqlite`);
+        if (env.DB_DATABASE !== path.join(dir, 'database', 'e2e.sqlite')) throw new Error(`refusing to reset ${env.DB_DATABASE}: it is not apps/${name}/database/e2e.sqlite`);
         code = await run(php, ['artisan', 'migrate:fresh', '--force'], { cwd: dir, env });
         if (code !== 0 || aborting) return code || 130;
 
@@ -130,7 +130,7 @@ async function runApp(app, options) {
         if (built && !options.keepBuild) {
             console.log(`[e2e] ${name}: rebuilding the assets for production`);
             const rebuilt = await run('npm', ['run', 'build'], { cwd: dir, env: baseEnv });
-            if (rebuilt !== 0) console.warn(`[e2e] warning: the rebuild failed; run "npm run build" in ${name}`);
+            if (rebuilt !== 0) console.warn(`[e2e] warning: the rebuild failed; run "npm run build" in apps/${name}`);
         }
     }
     return aborting ? 130 : code;

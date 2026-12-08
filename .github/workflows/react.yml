@@ -3,9 +3,9 @@ name: react
 on:
   push:
     branches: [main, v2]
-    paths: ['react/**', 'e2e/**', 'vendor-local/**', '.github/workflows/react.yml']
+    paths: ['apps/react/**', 'e2e/**', 'vendor-local/**', '.github/workflows/react.yml']
   pull_request:
-    paths: ['react/**', 'e2e/**', 'vendor-local/**', '.github/workflows/react.yml']
+    paths: ['apps/react/**', 'e2e/**', 'vendor-local/**', '.github/workflows/react.yml']
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: react
+        working-directory: apps/react
 
     strategy:
       fail-fast: false
@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: react/package-lock.json
+          cache-dependency-path: apps/react/package-lock.json
 
       - name: Setup Application
         run: composer setup
@@ -77,16 +77,16 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: |
-            react/package-lock.json
+            apps/react/package-lock.json
             e2e/package-lock.json
 
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist
-        working-directory: react
+        working-directory: apps/react
 
       - name: Install app npm dependencies
         run: npm ci
-        working-directory: react
+        working-directory: apps/react
 
       - name: Install test npm dependencies
         run: npm ci
