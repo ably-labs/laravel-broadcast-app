@@ -63,7 +63,7 @@ Things to know:
 - The app reads the sandbox endpoint in two places. On the server, `config/broadcasting.php` passes `ABLY_ENDPOINT` to the broadcaster. In the browser, the Echo setup passes `VITE_ABLY_ENDPOINT`, which is set during the build. When they are not set, both use production Ably, so the apps behave as before.
 - Every browser context checks the key. The token each context gets from `/broadcasting/auth` must have been signed with the sandbox key. If it was not, the test fails with a message saying so: the app was probably running with a configuration cache or an `.env` that overrides the environment. A context that has an uncaught page error also fails its test. Browser console errors are attached to the test report, and any console error fails the test unless the test allowed it with `allowConsoleErrors` (only the room-name format journey does, for the 403 it provokes on purpose). The Ably "suspended" error is never allowed.
 - Every app has its own port, set in its file in [`apps/`](apps) (Blade uses 18000), so the tests never talk to a development server on the usual ports. The server is always started fresh and never reused.
-- Waits are tight on purpose, since delivery takes about a second: 5 s for messages, presence lines, counts and dialogs, and 10 s where a fresh connection or a token-authenticated channel attach is involved (the `connected` status and "Subscribed to ..."). On CI, each test gets up to two retries: a test that passes on a retry passes the run but is reported as flaky (a warning annotation on the workflow run, and in the HTML report), and a test that fails every attempt fails the run.
+- Waits are tight on purpose, since delivery takes about a second: 5 s for messages, presence lines, counts and dialogs, and 10 s where a fresh connection or a token-authenticated channel attach is involved (the `connected` status, "Subscribed to ...", and the member count right after a fresh join, because the first presence sync is the slowest step). On CI, each test gets up to two retries: a test that passes on a retry passes the run but is reported as flaky (a warning annotation on the workflow run, and in the HTML report), and a test that fails every attempt fails the run.
 - Each test uses its own users and room names (unique across workers too: Playwright starts a new worker after a failure), and the tests run one at a time, because the "Online" list is shared by everyone signed in to an app.
 - To add an app, add its file to [`apps/`](apps): its port, the page a signed-in user lands on, and the selectors for the login form and the logout menu. The tests are the same for every app.
 
@@ -74,23 +74,23 @@ Each journey below is one test, and the test title uses the journey's wording. E
 ### 1. A guest broadcasts to a public room
 *As a guest, I want to broadcast a message to a public room so that everyone in that room sees it.*
 - Steps: guests A and B open home and wait for the connection status `connected`. Both join the same public room. A broadcasts a message.
-- Expected: both get the room tab and "Subscribed to public room <room>". Both show the broadcast exactly once.
+- Expected: both get the room tab and "Subscribed to public room <room>". Both show the broadcast exactly once. Then B replies, and both show the reply exactly once.
 
 ### 2. A guest re-joins a public room they are already in
 *As a guest, when I join a public room I'm already in, I want the existing tab reused, not a duplicate.*
 - Steps: A and B join the same public room. A broadcasts. A joins the same room again. A broadcasts again.
-- Expected: A still has one tab for the room, and it is the active one. On both A and B, each message shows exactly once.
+- Expected: A still has one tab for the room, and it is the active one. On both A and B, each message shows exactly once, and a reply from B shows once on both.
 
 ### 2b. A guest leaves a public room and joins it again
 *As a guest, when I leave a public room and join it again, I want each new message to show once, with nothing left over from my first visit.*
 - Steps: A and B join the same public room. A clicks "Leave room" in that tab, so the tab is gone. A joins the same room again and gets "Subscribed to public room <room>". B broadcasts a message.
-- Expected: A shows B's message exactly once, so no listener or subscription from the first join is left behind. B also shows it exactly once.
+- Expected: A shows B's message exactly once, so no listener or subscription from the first join is left behind. B also shows it exactly once. A's own message after the rejoin shows once on both.
 - Skipped for now: fails until ably-js waits for a pending detach before attaching (spec RTL4h): https://github.com/ably/ably-pubsub-js/issues/361
 
 ### 3. A registered user signs in
 *As a registered user, I want to sign in and land on the chat with a live connection.*
 - Steps: A opens `/login`, enters their email and password, and submits.
-- Expected: A lands on the chat page in full (signed-in) mode, and the connection status reaches `connected`.
+- Expected: A lands on the chat page in full (signed-in) mode, the connection status reaches `connected`, and "Online: 1" shows.
 
 ### 4. A signed-in user joins a private room and sees another member join
 *As a signed-in user, I want to join a private room and see who else is there.*
@@ -100,17 +100,17 @@ Each journey below is one test, and the test title uses the journey's wording. E
 ### 5. A second member sees my messages in a private room
 *As a signed-in user in a private room, I want my messages to reach the other members.*
 - Steps: A and B are in the same private room. A sends a message.
-- Expected: A shows "A: <message>" exactly once, and B shows it exactly once.
+- Expected: A shows "A: <message>" exactly once, and B shows it exactly once. B's reply shows once on both.
 
 ### 6. A signed-in user leaves a private room
 *As a signed-in user, I want to leave a private room. The others should see me go, and my other rooms should keep working.*
 - Steps: A and B are in the same private room. A and B are also in the same public room. A switches to the private tab and clicks "Leave room". B broadcasts in the public room.
-- Expected: B shows "A left the room" and "Members in chat: 1". A no longer has the private tab. A's public tab still receives B's broadcast.
+- Expected: B shows "A left the room" and "Members in chat: 1". A no longer has the private tab. B's member list no longer has A, and "Online: 2" stays on both. A's connection stays `connected`. A's public tab still receives B's broadcast, and B receives A's.
 
 ### 7. The online count drops when another user signs out
 *As a signed-in user, I want to see how many users are online, including when someone leaves.*
 - Steps: A and B sign in. A shows "Online: 2". B signs out from the user menu.
-- Expected: A shows "Online: 1". B is back on home as a guest, and the status reaches `connected`.
+- Expected: A shows "Online: 1". B is back on home as a guest with no Online count, and the status reaches `connected` for both A and B.
 
 ### 8. A guest who tries to join a private room is invited to register
 *As a guest, when I try to join a private room, I want to be told to register.*
@@ -120,7 +120,7 @@ Each journey below is one test, and the test title uses the journey's wording. E
 ### 9. A signed-in user is told the room-name format for a room they can't join
 *As a signed-in user, when I try a room I'm not allowed into, I want to be told which names are valid.*
 - Steps: A signs in and joins the private room `lobby`. Then A joins `room-online`, which is reserved.
-- Expected: each time, the dialog says "Please enter room name in the format room-1, room-2, room-3 etc. Other rooms are not accessible". No private tab remains.
+- Expected: each time, the dialog says "Please enter room name in the format room-1, room-2, room-3 etc. Other rooms are not accessible". No private tab remains. The connection stays `connected`, and joining a valid room name afterwards still works.
 
 ### 10. A signed-in user leaves a private room and joins it again
 *As a signed-in user, when I leave a private room and join it right away, I want to be back in it with my messages reaching the others once.*
@@ -131,14 +131,34 @@ Each journey below is one test, and the test title uses the journey's wording. E
 ### 11. A user signs out and signs in as someone else in the same tab
 *As a signed-in user, when I sign out and sign in as someone else in the same tab, I want the others to see the new person and not me.*
 - Steps: Alice (A) and Bob (B) are in the same private room. A signs out from the user menu and is a connected guest on home. In the same page, A signs in as Carol and joins the same room.
-- Expected: after the sign-out B shows "Alice left the room", "Members in chat: 1" and "Online: 1". After Carol joins, B shows "Carol joined the room", a member list with Bob and Carol and not Alice, "Members in chat: 2" and "Online: 2".
+- Expected: after the sign-out B shows "Alice left the room", "Members in chat: 1" and "Online: 1". After Carol joins, B shows "Carol joined the room", a member list with Bob and Carol and not Alice, "Members in chat: 2" and "Online: 2". Carol's own page shows one tab for the room and the same list, with no trace of Alice.
 
 ### 12. A signed-in user opens the same account in two tabs
 *As a signed-in user with two tabs open, I want to count as one person in rooms and in Online.*
 - Steps: A opens two tabs in the same browser context (same session cookies), and B is signed in in another browser. B joins a private room first, then both of A's tabs join it. Then A leaves the room in the first tab only.
-- Expected: B lists A once, shows "Members in chat: 2" and "Online: 2". After A leaves in one tab, B still lists A and shows "Members in chat: 2", because A's other tab is still in the room.
+- Expected: B lists A once, shows "Members in chat: 2" and "Online: 2". After A leaves in one tab, A's other tab sends a message and B receives it; B still lists A and shows "Members in chat: 2", because A's other tab is still in the room.
 
 ### 13. Each room tab keeps its own draft and messages
 *As a guest in several rooms, I want each room tab to keep its own draft and messages.*
 - Steps: guest A joins two public rooms and broadcasts in the first. In the second, A types a draft without sending it. A switches back to the first tab and types another draft, then switches back and forth.
-- Expected: the active tab has `aria-selected=true` and the other room's pane is hidden. Each tab shows its own draft. The broadcast is only in the first room.
+- Expected: the active tab has `aria-selected=true` and the other room's pane is hidden. Each tab shows its own draft. The broadcast is only in the first room. Another guest then broadcasts into the second room while its pane is hidden: the message is in that pane only, and shows when A switches to it.
+
+### 14. My message reaches all my tabs once
+*As a signed-in user with two tabs open, I want a message I send in one tab to appear once in every tab, and once for the other people in the room.*
+- Steps: A opens two tabs, and B is signed in in another browser. All three join the same private room and the same public room. With the private tab showing everywhere, A sends a message in the first tab. Then, with the public tab showing everywhere, A broadcasts in the first tab.
+- Expected: the private message shows once in A's first tab (its own copy), once in A's second tab and once for B. The broadcast shows once on all three pages.
+
+### 15. Others see that I am typing, and my own tabs do not
+*As a signed-in user, I want others to see when I'm typing, without my own tabs telling me.*
+- Steps: the same set-up as the previous journey, with the private tab showing everywhere. A types a few characters in the first tab without sending.
+- Expected: B shows "A is typing..." and then it clears. A's first and second tab show nothing in the typing line.
+
+### 16. A guest and a signed-in user chat together
+*As a guest, I want to chat in public rooms with signed-in users, while the Online list stays theirs.*
+- Steps: a guest and A (signed in) join the same public room. Each broadcasts a message.
+- Expected: both messages show exactly once on both pages. The guest's chat is in public mode, and A's is in full mode. A shows "Online: 1", so the guest is not counted.
+
+### 17. Everyone in a three-person room gets every message once
+*As a member of a busy private room, I want everyone's messages to reach everyone once, and the member count to follow people coming and going.*
+- Steps: A, B and C (Alice, Bob and Carol) join the same private room one after another, each after the previous count has shown. A sends a message, then C sends one. C leaves the room, then B leaves.
+- Expected: all three show "Members in chat: 3". Each message shows exactly once on all three pages. A then shows "Carol left the room" with "Members in chat: 2", and "Bob left the room" with "Members in chat: 1".
