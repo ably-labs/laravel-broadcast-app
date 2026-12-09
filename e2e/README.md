@@ -53,8 +53,8 @@ Things to know:
 - `--ui` opens a window on the machine that runs the tests. `--ui-port=<port>` serves the same UI as a web page and opens it in your browser; for a live demo, use that or `--ui` on the presenting machine. `--ui-host=0.0.0.0` makes the page reachable from the network, and anyone who can reach it can run code on your machine, so only use it on a network you trust. UI mode has no "Show browser" switch in Playwright 1.65; `--headed` is how you get real windows.
 - Stopping cleans up like a normal run: the sandbox app is deleted, the app server is stopped, and the assets are rebuilt for production unless you passed `--keep-build`. The sandbox app lives for the whole session, so there is no time limit on the session.
 - Use one app at a time. With `--apps blade,svelte --ui` the second app's UI only opens after you close the first app's window; Ctrl+C stops the whole run.
-- The tests run one at a time, because the "Online" list is shared by everyone signed in to an app. The two leave-and-rejoin journeys are marked as skipped (`fixme`) until [the ably-js issue](https://github.com/ably/ably-pubsub-js/issues/361) is fixed.
-- Going back and forth between Welcome and the dashboard in the starter-kit apps can log an Ably detach error (90001) while the layout's Online presence channel is left and rejoined; the journeys avoid that round trip. This is the same known ably-js issue, https://github.com/ably/ably-pubsub-js/issues/361. Invites are not affected, because the invite listener stays subscribed.
+- The tests run one at a time, because the "Online" list is shared by everyone signed in to an app. The two leave-and-rejoin journeys and the Welcome-and-dashboard round trip (journey 27) are marked as skipped (`fixme`) until [the ably-js issue](https://github.com/ably/ably-pubsub-js/issues/361) is fixed.
+- Going back and forth between Welcome and the dashboard in the starter-kit apps can log an Ably detach error (90001) while the layout's Online presence channel is left and rejoined; the other journeys avoid that round trip, and journey 27 is the one that makes it. This is the same known ably-js issue, https://github.com/ably/ably-pubsub-js/issues/361. Invites are not affected, because the invite listener stays subscribed.
 - `--debug` and the other Playwright options go through as well, for example `--grep`.
 - After the session, `npx playwright show-report` opens the HTML report of the last run you started in the UI (each run replaces it).
 
@@ -210,3 +210,9 @@ Each journey below is one test, and the test title uses the journey's wording. E
 *As a guest, I am never offered invitations.*
 - Steps: a guest joins a public room. Alice signs in.
 - Expected: the guest's page asked to authorize no user channel, and has no Online list, Do not disturb or invite state. Alice's page asked only for her own user channel, and shows the Online list.
+
+### 27. A signed-in user goes from Welcome to the dashboard, back to Welcome, and to the dashboard again, and still sees who is online
+*As a signed-in user who moves between the Welcome page and the dashboard, I want the Online count and list to be right every time I arrive on the dashboard, with no errors.*
+- Steps: Alice signs in. Bob signs in, loads Welcome, and clicks its Dashboard link. He goes back to Welcome with the browser's back button, and clicks the Dashboard link again. Only the starter-kit apps run this journey: the Blade app has a single signed-in page.
+- Expected: each time Bob arrives on the dashboard, "Online: 2" shows and the list has Alice's row, and the page logs no console error.
+- Skipped for now: fails until ably-js waits for a pending detach before attaching (spec RTL4h): https://github.com/ably/ably-pubsub-js/issues/361 (the layout's Online channel is left and attached again, and the detach logs error 90001).
