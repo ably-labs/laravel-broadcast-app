@@ -58,7 +58,7 @@ Route::post('/api/room-invite', function (Request $request) {
         'user_id' => ['required', 'integer', 'exists:users,id'],
         'room' => ['required', 'string', 'max:64', 'regex:/^room-[^.]+$/', 'not_in:room-online'],
     ]);
-    $recipient = User::findOrFail($data['user_id']);
+    $recipient = User::findOrFail((int) $data['user_id']);
     // Compare the models, not the raw input: the integer rule accepts "+5" for user 5
     if ($recipient->is($sender)) {
         throw ValidationException::withMessages(['user_id' => 'You cannot invite yourself.']);

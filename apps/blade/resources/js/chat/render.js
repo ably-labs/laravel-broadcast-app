@@ -1,3 +1,5 @@
+import { invitedText } from './contract.js';
+
 // DOM building for the chat. User text is only ever set through textContent, never parsed as HTML.
 // Tailwind finds class names in this file, so every class is written out in full.
 
@@ -49,7 +51,7 @@ export function onlineList(rows, hint, onInvite) {
                 {
                     type: 'button',
                     'data-testid': 'invite',
-                    'aria-label': `Invite ${row.name} to ${row.room}`,
+                    'aria-label': invited ? invitedText(row.name, row.room) : `Invite ${row.name} to ${row.room}`,
                     class: 'rounded bg-gray-900 px-3 py-1 text-xs text-white hover:bg-gray-700 disabled:opacity-50',
                 },
                 invited ? 'Invited' : 'Invite',

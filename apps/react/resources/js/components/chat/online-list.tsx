@@ -149,7 +149,11 @@ function InviteButton({
             size="sm"
             variant="outline"
             data-testid="invite"
-            aria-label={`Invite ${person.name} to ${room}`}
+            aria-label={
+                invited
+                    ? invitedText(person.name, room)
+                    : `Invite ${person.name} to ${room}`
+            }
             disabled={invited || http.processing}
             onClick={invite}
         >

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { useHttp } from '@inertiajs/svelte';
     import { Button } from '@/components/ui/button';
+    import { invitedText } from '@/lib/chat';
     import { invite, inviteKey, markInvited } from '@/lib/invite.svelte';
     import { roomInvite } from '@/routes';
 
@@ -41,7 +42,7 @@
     size="sm"
     variant="outline"
     data-testid="invite"
-    aria-label={`Invite ${name} to ${room}`}
+    aria-label={invited ? invitedText(name, room) : `Invite ${name} to ${room}`}
     disabled={invited || http.processing}
     onclick={() => void send()}
 >

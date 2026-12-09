@@ -6,7 +6,7 @@
         <span class="min-w-0 break-all">Socket: <code data-testid="socket-id">—</code></span>
         @auth
             <span>Online: <span data-testid="online-count">–</span></span>
-            <label class="flex items-center gap-1"><input type="checkbox" data-testid="dnd"> Do not disturb</label>
+            <label class="flex items-center gap-1"><input type="checkbox" data-testid="dnd" autocomplete="off"> Do not disturb</label>
             <span data-testid="invite-state" data-state="connecting">Invites: connecting...</span>
         @endauth
     </div>

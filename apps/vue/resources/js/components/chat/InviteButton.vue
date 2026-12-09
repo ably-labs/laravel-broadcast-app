@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useHttp } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
+import { invitedText } from '@/lib/chat';
 import { invite, inviteKey, markInvited } from '@/lib/invite';
 import { roomInvite } from '@/routes';
 
@@ -40,7 +41,9 @@ async function send(): Promise<void> {
         size="sm"
         variant="outline"
         data-testid="invite"
-        :aria-label="`Invite ${name} to ${room}`"
+        :aria-label="
+            invited ? invitedText(name, room) : `Invite ${name} to ${room}`
+        "
         :disabled="invited || http.processing"
         @click="send"
     >
