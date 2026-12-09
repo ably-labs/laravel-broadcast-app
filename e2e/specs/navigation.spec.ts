@@ -4,6 +4,9 @@ import { test, expect, onlineRow, uniqueUser } from '../support/fixtures';
 // an app with a single signed-in page.
 
 // Fails until ably-js waits for a pending detach before attaching (spec RTL4h): https://github.com/ably/ably-pubsub-js/issues/361
+// The Online count and list are right on both arrivals on the dashboard. The test only fails because ably-js logs a
+// detach error (90001, an attach while the channel is still detaching) when the layout's Online channel is left and
+// attached again during the round trip.
 test.fixme('a signed-in user goes from Welcome to the dashboard, back to Welcome, and to the dashboard again, and still sees who is online', { annotation: { type: 'issue', description: 'https://github.com/ably/ably-pubsub-js/issues/361' } }, async ({ app, openUser }) => {
     const alice = await openUser(uniqueUser('Alice'));
     const bob = await openUser(uniqueUser('Bob'));

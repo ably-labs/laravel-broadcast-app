@@ -24,7 +24,7 @@ export default defineConfig<TestOptions>({
     projects: apps.map((app) => ({
         name: app.name,
         use: { app, baseURL: urlFor(app) },
-        // Moving between pages without a page load needs an app with more than one signed-in page
+        // The navigation journey moves between two signed-in pages, so an app with one (Blade) does not register it
         testIgnore: app.signedInPaths.length > 1 ? undefined : '**/navigation.spec.ts',
     })),
     // The server starts before any setup code runs, so run.mjs creates the sandbox key first and
