@@ -24,6 +24,21 @@ let panes;
 let publicEventUrl;
 let privateEventUrl;
 let user;
+// Called whenever the active room or its member set changes (the Online list follows it)
+let changed = () => {};
+
+export function onChange(callback) {
+    changed = callback;
+}
+
+/** The active room if it is private: its name and member ids (null until its presence has synced); otherwise null. */
+export function activePrivate() {
+    if (active?.type !== 'private') {
+        return null;
+    }
+
+    return { name: active.name, memberIds: active.members && new Set([...active.members.keys()].map(Number)) };
+}
 
 export function init(root, currentUser) {
     tabs = root.querySelector('[data-tabs]');
@@ -38,7 +53,7 @@ function find(type, name) {
 }
 
 function add(type, name) {
-    const room = { type, name, open: true, ...render.pane(type, name, user) };
+    const room = { type, name, open: true, members: null, ...render.pane(type, name, user) };
     room.tab = render.tab(type, name);
     room.tab.addEventListener('click', () => activate(room));
     room.leaveButton.addEventListener('click', () => leave(room));
@@ -58,6 +73,7 @@ function activate(room) {
     }
     render.scrollToBottom(room.list);
     room.input.focus();
+    changed();
 }
 
 function append(room, line) {
@@ -155,7 +171,10 @@ export function joinPrivate(name) {
 
     // The member set: here() replaces it, joining() adds to it, leaving() removes from it
     const members = new Map();
-    const showMembers = () => render.members(room, [...members.values()]);
+    const showMembers = () => {
+        render.members(room, [...members.values()]);
+        changed();
+    };
     const memberName = (member) => member?.name ?? `User ${member}`;
 
     window.Echo.join(name)
@@ -165,6 +184,7 @@ export function joinPrivate(name) {
             }
             members.clear();
             list.forEach((member) => members.set(member?.id, member));
+            room.members = members;
             showMembers();
             status(room, members.size <= 1 ? 'There are no other users in this room' : `There are ${members.size} users in this room`);
         })
@@ -274,4 +294,5 @@ function leave(room) {
             activate(next);
         }
     }
+    changed();
 }

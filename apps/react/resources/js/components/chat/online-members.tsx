@@ -1,7 +1,8 @@
-import { useEchoPresence } from '@ably/laravel-echo-react';
+import { usePresenceChannel } from '@ably/laravel-echo-react';
 import { useEffect, useReducer } from 'react';
 import { ONLINE_ROOM, membersReducer } from '@/lib/chat';
 import type { Member } from '@/lib/chat';
+import { setOnlineUsers } from '@/lib/online';
 
 /**
  * "Online: N", the signed-in users in the app. It stays in the room-online presence channel while the app layout
@@ -9,7 +10,7 @@ import type { Member } from '@/lib/chat';
  */
 export function OnlineMembers() {
     const [members, updateMembers] = useReducer(membersReducer, null);
-    const online = useEchoPresence<unknown, 'ably'>(ONLINE_ROOM);
+    const online = usePresenceChannel<'ably'>(ONLINE_ROOM);
 
     // The hook subscribes in its own effect, so the channel exists here (and only in the browser)
     useEffect(() => {
@@ -43,6 +44,12 @@ export function OnlineMembers() {
             closed = true;
         };
     }, [online]);
+
+    // Share the members with the Online list; this component is the only subscriber to the channel
+    useEffect(() => {
+        setOnlineUsers(members);
+    }, [members]);
+    useEffect(() => () => setOnlineUsers(null), []);
 
     return (
         <span>

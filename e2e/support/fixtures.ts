@@ -14,7 +14,9 @@ export interface Session {
     page: Page;
     user?: TestUser;
     /** Another tab in the same context, so with the same session cookies. Meant for a signed-in session. */
-    openTab: () => Promise<Page>;
+    openTab: (path?: string) => Promise<Page>;
+    /** The channel names this context asked to authorize, in order (the `channel_name` of each POST to /broadcasting/auth). */
+    authChannels: string[];
 }
 
 export interface TestOptions {
@@ -40,6 +42,9 @@ let counter = 0;
 
 /** A name that is unique across the whole run and across workers, for users and rooms. */
 export const uniqueRoom = (prefix: string): string => `${prefix}-${unique}-${++counter}`;
+
+/** A user name no other test uses, so a row or a toast can be found by name; it only has letters, digits and dashes. */
+export const uniqueUser = uniqueRoom;
 
 function jwtKid(body: string): string | undefined {
     const jwt = body.match(/[\w-]+\.[\w-]+\.[\w-]+/)?.[0];
@@ -84,6 +89,20 @@ export const PRESENCE_SYNC = 10_000;
 /** The member count shows a placeholder until the room's presence has synced; a second member should join after that. */
 export const waitForPresence = (page: Page, expected: number) =>
     expect(activePane(page).getByTestId('member-count')).toHaveText(String(expected), { timeout: PRESENCE_SYNC });
+
+// Invitations: the Online list, invite toasts and the state of the invite listener.
+
+export const toasts = (page: Page, text?: string) => page.getByTestId('invite-toast').filter(text ? { hasText: text } : {});
+
+export const inviteState = (page: Page) => page.getByTestId('invite-state');
+
+/** The listener is ready once its channel is attached; an invite sent before that would be lost. */
+export const waitForInviteChannel = (page: Page) => expect(inviteState(page)).toHaveAttribute('data-state', 'listening', { timeout: 10_000 });
+
+/** A row of the Online list; there is one per person, however many tabs the person has open. */
+export const onlineRow = (page: Page, name: string) => page.getByTestId('online-user').filter({ hasText: name });
+
+export const inviteButton = (page: Page, name: string) => onlineRow(page, name).getByTestId('invite');
 
 export async function send(page: Page, text: string) {
     await activePane(page).getByTestId('message-input').fill(text);
@@ -161,11 +180,11 @@ export const test = base.extend<Fixtures & TestOptions>({
     // a config cache or an .env override pointing the app at another Ably app) and it had no
     // uncaught page error or console error that the test did not allow.
     openGuest: async ({ browser, app, allowedConsoleErrors }, use, testInfo) => {
-        const tracked: { context: BrowserContext; label: string; kids: string[]; pageErrors: string[]; consoleErrors: string[]; pending: Promise<void>[] }[] = [];
+        const tracked: { context: BrowserContext; label: string; kids: string[]; authChannels: string[]; pageErrors: string[]; consoleErrors: string[]; pending: Promise<void>[] }[] = [];
 
         await use(async (label = `guest ${tracked.length + 1}`) => {
             const context = await browser.newContext();
-            const entry = { context, label, kids: [] as string[], pageErrors: [] as string[], consoleErrors: [] as string[], pending: [] as Promise<void>[] };
+            const entry = { context, label, kids: [] as string[], authChannels: [] as string[], pageErrors: [] as string[], consoleErrors: [] as string[], pending: [] as Promise<void>[] };
             tracked.push(entry);
             const watch = (page: Page) => {
                 page.on('pageerror', (error) => entry.pageErrors.push(error.message));
@@ -186,6 +205,14 @@ export const test = base.extend<Fixtures & TestOptions>({
                             .catch(() => undefined),
                     );
                 });
+                page.on('request', (request) => {
+                    if (new URL(request.url()).pathname !== '/broadcasting/auth' || request.method() !== 'POST') return;
+                    try {
+                        entry.authChannels.push(JSON.parse(request.postData() ?? '{}').channel_name);
+                    } catch {
+                        // A body that is not JSON names no channel.
+                    }
+                });
                 page.on('response', (response) => {
                     if (new URL(response.url()).pathname !== '/broadcasting/auth' || response.request().method() !== 'POST') return;
                     entry.pending.push(
@@ -203,14 +230,14 @@ export const test = base.extend<Fixtures & TestOptions>({
             watch(page);
             await page.goto('/');
             await expect(page.getByTestId('connection-status')).toHaveText('connected', { timeout: 10_000 });
-            const openTab = async () => {
+            const openTab = async (path = app.chatPath) => {
                 const tab = await context.newPage();
                 watch(tab);
-                await tab.goto(app.chatPath);
+                await tab.goto(path);
                 await expect(tab.getByTestId('connection-status')).toHaveText('connected', { timeout: 10_000 });
                 return tab;
             };
-            return { context, page, openTab };
+            return { context, page, openTab, authChannels: entry.authChannels };
         });
 
         const failures: string[] = [];

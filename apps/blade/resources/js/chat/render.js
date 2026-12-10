@@ -1,3 +1,5 @@
+import { invitedText } from './contract.js';
+
 // DOM building for the chat. User text is only ever set through textContent, never parsed as HTML.
 // Tailwind finds class names in this file, so every class is written out in full.
 
@@ -29,6 +31,71 @@ export function onlineCount(count) {
     if (element) {
         element.textContent = String(count);
     }
+}
+
+/**
+ * The Online list. Each row is { id, name, room, state } where state is "invite", "sending", "invited", "in-room"
+ * or "none" (no private room is active, or its members have not arrived yet: no button and no marker).
+ * `hint` is the line under the list, or empty to hide it.
+ */
+export function onlineList(rows, hint, onInvite) {
+    const items = rows.map((row) => {
+        const item = el('li', { 'data-testid': 'online-user', 'data-user-id': String(row.id), class: 'flex items-center gap-2 py-1' });
+        item.append(el('span', {}, row.name));
+        if (row.state === 'in-room') {
+            item.append(el('span', { 'data-testid': 'in-room', class: 'text-gray-500' }, `in ${row.room}`));
+        } else if (['invite', 'sending', 'invited'].includes(row.state)) {
+            const invited = row.state === 'invited';
+            const button = el(
+                'button',
+                {
+                    type: 'button',
+                    'data-testid': 'invite',
+                    'aria-label': invited ? invitedText(row.name, row.room) : `Invite ${row.name} to ${row.room}`,
+                    class: 'rounded bg-gray-900 px-3 py-1 text-xs text-white hover:bg-gray-700 disabled:opacity-50',
+                },
+                invited ? 'Invited' : 'Invite',
+            );
+            button.disabled = row.state !== 'invite';
+            button.addEventListener('click', () => onInvite(row));
+            item.append(button);
+        }
+
+        return item;
+    });
+    byTestId('online-list').replaceChildren(...items);
+    const hintElement = byTestId('invite-hint');
+    hintElement.textContent = hint;
+    hintElement.hidden = !hint;
+}
+
+/** The line under the Online list after an invite went out. */
+export function inviteStatus(text) {
+    byTestId('invite-status').textContent = text;
+}
+
+/** The invite switch's state next to the connection bar: "connecting", "listening" or "dnd" (do not disturb). */
+export function inviteState(state) {
+    const label = { connecting: 'connecting...', listening: 'on', dnd: 'off (do not disturb)' }[state];
+    const element = byTestId('invite-state');
+    element.dataset.state = state;
+    element.textContent = `Invites: ${label}`;
+}
+
+/** A toast in the toast host: the invite text with Join and Dismiss. */
+export function toast(text, from, room, { onJoin, onDismiss }) {
+    const element = el('div', {
+        'data-testid': 'invite-toast',
+        class: 'flex items-center gap-3 rounded border border-gray-200 bg-white p-3 text-sm shadow-lg',
+    });
+    const join = el('button', { type: 'button', 'data-testid': 'invite-join', 'aria-label': `Join ${room}`, class: 'rounded bg-gray-900 px-3 py-1 text-xs text-white hover:bg-gray-700' }, 'Join');
+    const dismiss = el('button', { type: 'button', 'data-testid': 'invite-dismiss', 'aria-label': `Dismiss invitation from ${from}`, class: 'rounded bg-gray-200 px-3 py-1 text-xs hover:bg-gray-300' }, 'Dismiss');
+    join.addEventListener('click', onJoin);
+    dismiss.addEventListener('click', onDismiss);
+    element.append(el('span', {}, text), join, dismiss);
+    byTestId('toasts').append(element);
+
+    return element;
 }
 
 export function tab(type, name) {

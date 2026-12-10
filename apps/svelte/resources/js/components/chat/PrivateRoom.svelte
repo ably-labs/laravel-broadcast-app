@@ -2,11 +2,11 @@
     import {
         echo,
         useEcho,
-        useEchoPresence,
+        usePresenceChannel,
         useSocketId,
     } from '@ably/laravel-echo-svelte';
     import { useHttp } from '@inertiajs/svelte';
-    import { onMount, tick } from 'svelte';
+    import { onDestroy, onMount, tick } from 'svelte';
     import MessageList from '@/components/chat/MessageList.svelte';
     import { Button } from '@/components/ui/button';
     import { Checkbox } from '@/components/ui/checkbox';
@@ -32,6 +32,7 @@
         typingText,
     } from '@/lib/chat';
     import type { Member, Whisper } from '@/lib/chat';
+    import { setRoomMembers } from '@/lib/online.svelte';
     import { privateEvent } from '@/routes';
 
     // One joined private room: two Echo channels of the same name. The private channel carries
@@ -82,7 +83,7 @@
         PRIVATE_EVENT,
         (data) => addBroadcast(room, data?.message),
     );
-    const pres = useEchoPresence<unknown, 'ably'>(() => name);
+    const pres = usePresenceChannel<'ably'>(() => name);
 
     const count = $derived(
         room.members ? String(memberCount(room.members)) : '–',
@@ -127,6 +128,15 @@
             typing.dispose();
         };
     });
+
+    // Share the members with the Online list, which marks who is in the room already
+    $effect(() => {
+        setRoomMembers(
+            name,
+            room.members ? Object.keys(room.members).map(Number) : null,
+        );
+    });
+    onDestroy(() => setRoomMembers(name, null));
 
     // Switching to this tab: keep the newest line in view and focus the input
     $effect(() => {

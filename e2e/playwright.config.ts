@@ -21,7 +21,12 @@ export default defineConfig<TestOptions>({
         // E2E_SLOWMO=500 slows every browser action by 500 ms, which is handy for a demo with --headed or the UI.
         launchOptions: { slowMo: Number(process.env.E2E_SLOWMO) || 0 },
     },
-    projects: apps.map((app) => ({ name: app.name, use: { app, baseURL: urlFor(app) } })),
+    projects: apps.map((app) => ({
+        name: app.name,
+        use: { app, baseURL: urlFor(app) },
+        // The navigation journey moves between two signed-in pages, so an app with one (Blade) does not register it
+        testIgnore: app.signedInPaths.length > 1 ? undefined : '**/navigation.spec.ts',
+    })),
     // The server starts before any setup code runs, so run.mjs creates the sandbox key first and
     // passes it through the environment. A server that is already running is never reused: it
     // could be somebody's development server with a real key.

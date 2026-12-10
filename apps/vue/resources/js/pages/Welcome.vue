@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import ChatRooms from '@/components/chat/ChatRooms.vue';
 import ConnectionBar from '@/components/chat/ConnectionBar.vue';
+import InviteSwitch from '@/components/chat/InviteSwitch.vue';
 import { dashboard, login } from '@/routes';
 import { register } from '@/routes';
 </script>
@@ -45,7 +46,10 @@ import { register } from '@/routes';
             class="flex w-full items-center justify-center opacity-100 transition-opacity duration-750 lg:grow starting:opacity-0"
         >
             <main class="w-full max-w-[335px] space-y-4 lg:max-w-4xl">
-                <ConnectionBar />
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <ConnectionBar />
+                    <InviteSwitch v-if="$page.props.auth.user" />
+                </div>
                 <ChatRooms mode="public" />
             </main>
         </div>

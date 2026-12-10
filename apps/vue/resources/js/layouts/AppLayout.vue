@@ -2,6 +2,7 @@
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import ConnectionBar from '@/components/chat/ConnectionBar.vue';
+import InviteSwitch from '@/components/chat/InviteSwitch.vue';
 import OnlineMembers from '@/components/chat/OnlineMembers.vue';
 import AppLayout from '@/layouts/app/AppSidebarLayout.vue';
 import type { BreadcrumbItem } from '@/types';
@@ -20,7 +21,10 @@ const signedIn = computed(() => Boolean(page.props.auth.user));
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-2">
             <ConnectionBar />
-            <OnlineMembers v-if="signedIn" />
+            <template v-if="signedIn">
+                <OnlineMembers />
+                <InviteSwitch />
+            </template>
         </div>
         <slot />
     </AppLayout>

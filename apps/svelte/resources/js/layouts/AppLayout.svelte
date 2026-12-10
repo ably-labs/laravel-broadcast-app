@@ -2,6 +2,7 @@
     import { page } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
     import ConnectionBar from '@/components/chat/ConnectionBar.svelte';
+    import InviteSwitch from '@/components/chat/InviteSwitch.svelte';
     import OnlineMembers from '@/components/chat/OnlineMembers.svelte';
     import AppLayout from '@/layouts/app/AppSidebarLayout.svelte';
     import type { BreadcrumbItem } from '@/types';
@@ -24,6 +25,7 @@
         <ConnectionBar />
         {#if signedIn}
             <OnlineMembers />
+            <InviteSwitch />
         {/if}
     </div>
     {@render children?.()}

@@ -1,8 +1,10 @@
-// The chat page (/). Guests get public rooms; signed-in users also get private rooms and the "Online" count.
+// The chat page (/). Guests get public rooms; signed-in users also get private rooms, the "Online" list and invites.
 // Logging in and out are full page loads, so the page never has to switch users or clean up on logout.
 
 import { ONLINE_ROOM, TEXT } from './contract.js';
 import * as dialog from './dialog.js';
+import * as invite from './invite.js';
+import * as online from './online.js';
 import * as render from './render.js';
 import * as rooms from './rooms.js';
 
@@ -35,7 +37,8 @@ function boot(root, echo) {
     rooms.init(root, user);
 
     if (user) {
-        joinOnlineRoom(echo);
+        online.init(root, user);
+        invite.init(user, rooms.joinPrivate);
     }
 
     root.querySelector('[data-testid=join-public]').addEventListener('click', async () => {
@@ -63,31 +66,6 @@ function boot(root, echo) {
         }
         rooms.joinPrivate(name);
     });
-}
-
-/** Signed-in users stay in the room-online presence channel while on this page: the "Online: N" count. */
-function joinOnlineRoom(echo) {
-    const online = new Map();
-    const show = () => render.onlineCount(online.size);
-
-    echo.join(ONLINE_ROOM)
-        .here((members, err) => {
-            if (err) {
-                return console.error(err);
-            }
-            online.clear();
-            members.forEach((member) => online.set(member?.id, member));
-            show();
-        })
-        .joining((member) => {
-            online.set(member?.id, member);
-            show();
-        })
-        .leaving((member) => {
-            online.delete(member?.id);
-            show();
-        })
-        .error((err) => console.error(err));
 }
 
 /** The navbar's user menu is a <details> element; close it when the user clicks elsewhere. */
