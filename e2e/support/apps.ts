@@ -37,4 +37,4 @@ export async function loadApp(name: string): Promise<App> {
 
 export const urlFor = (app: App): string => `http://127.0.0.1:${app.port}`;
 
-export const dirFor = (app: App): string => path.resolve(import.meta.dirname, '..', '..', app.name);
+export const dirFor = (app: App): string => path.resolve(import.meta.dirname, '..', '..', 'apps', app.name);

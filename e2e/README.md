@@ -8,12 +8,12 @@ You need PHP 8.3 or later, Composer, and Node.js 22.18 or later, within the rang
 
 ```sh
 # once, for each app you want to test (blade, react, vue or svelte)
-cd blade        # or react, vue, svelte
+cd apps/blade        # or react, vue, svelte
 composer install
 npm ci
 
 # once, for the tests
-cd ../e2e
+cd ../../e2e
 npm ci
 npx playwright install chromium   # explicit, because npm may skip install scripts
 
@@ -22,6 +22,8 @@ node run.mjs --apps blade
 ```
 
 `--apps` takes a comma-separated list of the apps that have a file in [`apps/`](apps); without it, every app in the repository that has such a file is tested. Any other argument goes to Playwright, for example `node run.mjs --apps blade --grep "public room"`. Set `E2E_PHP` if PHP is not `php` on your path.
+
+`e2e/apps/` holds the app definitions: `e2e/apps/<app>.ts` describes the app in `apps/<app>`. It is a different folder from the repository's top-level `apps/`, which holds the apps themselves.
 
 There is nothing to put in any `.env` file: the run needs no Ably key of its own, and it never reads or writes your `.env`.
 

@@ -14,26 +14,24 @@ Demo web-chat apps that use [Ably](https://ably.com) for Laravel broadcasting, b
 
 ## The apps
 
-Each app folder (`blade/`, `react/`, `vue/`, `svelte/`) is a separate Laravel app with the same chat features, so you can compare frontends. Open an app's README for its requirements, setup and usage.
+Each app folder (`apps/blade/`, `apps/react/`, `apps/vue/`, `apps/svelte/`) is a separate Laravel app with the same chat features, so you can compare frontends. Open an app's README for its requirements, setup and usage.
 
 | App                 | Stack                                                                    | Port | Guide                           |
 | ------------------- | ------------------------------------------------------------------------ | ---- | ------------------------------- |
-| [`blade/`](blade)   | Laravel 13 skeleton, Blade views and plain JavaScript, Fortify for login | 8000 | [`blade/README.md`](blade/README.md) |
-| [`react/`](react)   | Laravel React starter kit (Inertia), Fortify for login                   | 8001 | [`react/README.md`](react/README.md) |
-| [`vue/`](vue)       | Laravel Vue starter kit (Inertia), Fortify for login                     | 8002 | [`vue/README.md`](vue/README.md) |
-| [`svelte/`](svelte) | Laravel Svelte starter kit (Inertia), Fortify for login                  | 8003 | [`svelte/README.md`](svelte/README.md) |
+| [`apps/blade/`](apps/blade)   | Laravel 13 skeleton, Blade views and plain JavaScript, Fortify for login | 8000 | [`apps/blade/README.md`](apps/blade/README.md) |
+| [`apps/react/`](apps/react)   | Laravel React starter kit (Inertia), Fortify for login                   | 8001 | [`apps/react/README.md`](apps/react/README.md) |
+| [`apps/vue/`](apps/vue)       | Laravel Vue starter kit (Inertia), Fortify for login                     | 8002 | [`apps/vue/README.md`](apps/vue/README.md) |
+| [`apps/svelte/`](apps/svelte) | Laravel Svelte starter kit (Inertia), Fortify for login                  | 8003 | [`apps/svelte/README.md`](apps/svelte/README.md) |
 
 Each app uses its own Echo package: `@ably/laravel-echo` for Blade, and the adapter `@ably/laravel-echo-react`, `@ably/laravel-echo-vue` or `@ably/laravel-echo-svelte` for the starter kits.
 
 ## Repo layout
 
-- `blade/`, `react/`, `vue/`, `svelte/`: the apps, as in the table above.
+- `apps/`: the four apps, one folder each (`apps/blade/`, `apps/react/`, `apps/vue/`, `apps/svelte/`), as in the table above. Each one is self-contained, with its own `package.json`, `composer.json` and lock files.
 - [`e2e/`](e2e): Playwright browser tests that run against all the apps.
 - [`vendor-local/`](vendor-local): the pre-release Echo packages the apps install (see [Pre-release packages](#pre-release-packages)).
 - `docs/`: the screenshots below.
 - `.github/`: the CI workflows.
-
-The files directly at the root (`app/`, `config/`, `resources/`, `composer.json`, `package.json`, ...) are the previous Laravel 8 version of the demo. They are still here while the migration is in progress and will be removed; they are not needed to run the apps above.
 
 ## Your Ably account and key
 
@@ -45,7 +43,7 @@ Every app needs an [Ably API key](https://faqs.ably.com/setting-up-and-managing-
 2. In short, for any app:
 
    ```sh
-   cd blade           # or the folder of another app
+   cd apps/blade      # or the folder of another app
    composer setup     # installs the dependencies, creates .env, migrates the database, builds the assets
    # in .env: set BROADCAST_CONNECTION=ably and ABLY_KEY=...
    composer dev       # starts the app on its port
@@ -83,7 +81,9 @@ The apps use pre-release versions of the Ably packages, which are not published 
 - **Echo 2.0.0** is installed from the tarballs in [`vendor-local/`](vendor-local), built from the latest branch of Ably's Laravel Echo 2.0 work. `vendor-local/SHA256SUMS` holds their checksums (`cd vendor-local && shasum -a 256 -c SHA256SUMS`).
 - **ably/laravel-broadcaster 2.0** is installed from its GitHub branch through a Composer VCS repository in each app's `composer.json`.
 
-To pick up newer builds: replace the tarballs and `SHA256SUMS`, then in each app run `npm install --save-dev --ignore-scripts '@ably/laravel-echo@file:../vendor-local/ably-laravel-echo-2.0.0.tgz'` (plus the app's Echo adapter, if it has one) so the lock file records the new tarballs; for the broadcaster, run `composer update ably/laravel-broadcaster` in each app, on PHP 8.3 so the lock file stays installable on every supported PHP version.
+The `vendor-local/` tarballs are temporary until the Echo 2.0 and laravel-broadcaster 2.0 release; then the apps install the published packages.
+
+To pick up newer builds: replace the tarballs and `SHA256SUMS`, then in each app run `npm install --save-dev --ignore-scripts '@ably/laravel-echo@file:../../vendor-local/ably-laravel-echo-2.0.0.tgz'` (plus the app's Echo adapter, if it has one) so the lock file records the new tarballs; for the broadcaster, run `composer update ably/laravel-broadcaster` in each app, on PHP 8.3 so the lock file stays installable on every supported PHP version.
 
 ## Screenshots
 

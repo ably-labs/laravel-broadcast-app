@@ -3,9 +3,9 @@ name: blade
 on:
   push:
     branches: [main, v2]
-    paths: ['blade/**', 'e2e/**', 'vendor-local/**', '.github/workflows/blade.yml']
+    paths: ['apps/blade/**', 'e2e/**', 'vendor-local/**', '.github/workflows/blade.yml']
   pull_request:
-    paths: ['blade/**', 'e2e/**', 'vendor-local/**', '.github/workflows/blade.yml']
+    paths: ['apps/blade/**', 'e2e/**', 'vendor-local/**', '.github/workflows/blade.yml']
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: blade
+        working-directory: apps/blade
 
     strategy:
       fail-fast: false
@@ -45,7 +45,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: blade/package-lock.json
+          cache-dependency-path: apps/blade/package-lock.json
 
       - name: Setup Application
         run: composer setup
@@ -81,16 +81,16 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: |
-            blade/package-lock.json
+            apps/blade/package-lock.json
             e2e/package-lock.json
 
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist
-        working-directory: blade
+        working-directory: apps/blade
 
       - name: Install app npm dependencies
         run: npm ci
-        working-directory: blade
+        working-directory: apps/blade
 
       - name: Install test npm dependencies
         run: npm ci

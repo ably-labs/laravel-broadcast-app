@@ -3,9 +3,9 @@ name: svelte
 on:
   push:
     branches: [main, v2]
-    paths: ['svelte/**', 'e2e/**', 'vendor-local/**', '.github/workflows/svelte.yml']
+    paths: ['apps/svelte/**', 'e2e/**', 'vendor-local/**', '.github/workflows/svelte.yml']
   pull_request:
-    paths: ['svelte/**', 'e2e/**', 'vendor-local/**', '.github/workflows/svelte.yml']
+    paths: ['apps/svelte/**', 'e2e/**', 'vendor-local/**', '.github/workflows/svelte.yml']
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: svelte
+        working-directory: apps/svelte
 
     strategy:
       fail-fast: false
@@ -44,7 +44,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: svelte/package-lock.json
+          cache-dependency-path: apps/svelte/package-lock.json
 
       - name: Setup Application
         run: composer setup
@@ -77,16 +77,16 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: |
-            svelte/package-lock.json
+            apps/svelte/package-lock.json
             e2e/package-lock.json
 
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist
-        working-directory: svelte
+        working-directory: apps/svelte
 
       - name: Install app npm dependencies
         run: npm ci
-        working-directory: svelte
+        working-directory: apps/svelte
 
       - name: Install test npm dependencies
         run: npm ci
