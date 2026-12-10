@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3cef8e3ddf825177ccfb04b12e297005",
+    "content-hash": "fca17cd4357c1c33b1875ff5ae9df147",
     "packages": [
         {
             "name": "ably/laravel-broadcaster",
-            "version": "v1.1.0",
+            "version": "v1.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/ably/laravel-broadcaster.git",
-                "reference": "1b0492f052deb9ec7a0d6173eb0a6db0487df1d6"
+                "reference": "92a2b5a770c6634a2efa38374eaedd6c4bacb156"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/ably/laravel-broadcaster/zipball/1b0492f052deb9ec7a0d6173eb0a6db0487df1d6",
-                "reference": "1b0492f052deb9ec7a0d6173eb0a6db0487df1d6",
+                "url": "https://api.github.com/repos/ably/laravel-broadcaster/zipball/92a2b5a770c6634a2efa38374eaedd6c4bacb156",
+                "reference": "92a2b5a770c6634a2efa38374eaedd6c4bacb156",
                 "shasum": ""
             },
             "require": {
@@ -64,10 +64,10 @@
             ],
             "support": {
                 "issues": "https://github.com/ably/laravel-broadcaster/issues",
-                "source": "https://github.com/ably/laravel-broadcaster/tree/v1.1.0"
+                "source": "https://github.com/ably/laravel-broadcaster/tree/v1.1.1"
             },
-            "time": "2026-11-20T10:40:09+00:00",
-            "published-time": "2026-11-20T10:58:23+00:00"
+            "time": "2026-12-07T11:17:37+00:00",
+            "published-time": "2026-12-08T09:43:06+00:00"
         },
         {
             "name": "ably/pubsub-server",
