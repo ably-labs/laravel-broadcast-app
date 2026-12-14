@@ -17,11 +17,10 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        $this->createUser('Test User', 'test@example.com');
-
-        // Demo accounts for quick manual testing. They use a weak password,
+        // Demo accounts for quick manual testing. They use weak passwords,
         // so they are only created in the local environment.
         if (app()->environment('local')) {
+            $this->createUser('Test User', 'test@example.com');
             $this->createUser('Alice', 'alice@test.com', '1234');
             $this->createUser('Bob', 'bob@test.com', '1234');
         }

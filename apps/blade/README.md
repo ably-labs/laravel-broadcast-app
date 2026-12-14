@@ -22,7 +22,7 @@ composer setup
 
 If you ran `npm install` (or an older `composer setup`) in this folder before, check that `package-lock.json` is unchanged first: `git status --short package-lock.json` should print nothing. If it is listed as modified, restore it with `git checkout HEAD -- package-lock.json` before running `composer setup`.
 
-`composer setup` runs, in order: `composer install`; copy `.env.example` to `.env` if there is no `.env`; `php artisan key:generate`; `php artisan migrate --force` (this also creates the SQLite database file); `npm ci --ignore-scripts`; and `npm run build`.
+`composer setup` runs, in order: `composer install`; copy `.env.example` to `.env` if there is no `.env`; `php artisan key:generate`; `php artisan migrate --force --seed` (this also creates the SQLite database file and the demo users); `npm ci --ignore-scripts`; and `npm run build`.
 
 `composer setup` installs the JavaScript packages with `npm ci`, which installs exactly what `package-lock.json` lists and never changes it. To add packages later, use npm 10, or npm 11.6.3 or later: npm 11.6.2 rewrites `package-lock.json` (see [Troubleshooting](#11-troubleshooting)).
 
@@ -34,12 +34,12 @@ To run the steps yourself, in this folder:
 composer install
 cp .env.example .env   # skip if you already have a .env
 php artisan key:generate
-php artisan migrate
+php artisan migrate --seed
 npm ci --ignore-scripts
 npm run build
 ```
 
-The first `php artisan migrate` asks whether to create `database/database.sqlite`, because it does not exist yet: answer yes. (`composer setup` creates it without asking, because it runs `migrate --force`.)
+The first `php artisan migrate` asks whether to create `database/database.sqlite`, because it does not exist yet: answer yes. (`composer setup` creates it without asking, because it runs `migrate --force --seed`.)
 
 Then configure Ably (step 3) and run the app in two terminals: `php artisan serve` and `npm run dev`. No queue worker is needed for the chat (see [Run in production](#5-run-in-production)).
 
@@ -90,7 +90,7 @@ A queue worker is not needed for the chat: the message events are `ShouldBroadca
 ## 6. Users and sign-in
 
 - Guests and signed-in users all use the same page, `/`. Guests get public rooms; signed-in users also get private rooms, presence and the Online count.
-- Run `php artisan db:seed` (in production it asks you to confirm) to create `test@example.com` with the password `password`.
+- Run `php artisan db:seed` to create verified users, but only with `APP_ENV=local` (in other environments it creates none): `test@example.com` with the password `password`, and `alice@test.com` and `bob@test.com` with the password `1234`. `composer setup` runs the seeder for you. Existing users are left alone, so it is safe to run again.
 - To create a second user, register one on `/register`, or run:
 
   ```sh
