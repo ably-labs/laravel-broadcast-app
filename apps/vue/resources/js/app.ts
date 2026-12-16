@@ -8,12 +8,14 @@ import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { configureEcho } from '@ably/laravel-echo-vue';
 
-configureEcho({
-    broadcaster: 'ably',
-    ...(import.meta.env.VITE_ABLY_ENDPOINT
-        ? { endpoint: import.meta.env.VITE_ABLY_ENDPOINT }
-        : {}),
-});
+if (typeof window !== 'undefined') {
+    configureEcho({
+        broadcaster: 'ably',
+        ...(import.meta.env.VITE_ABLY_ENDPOINT
+            ? { endpoint: import.meta.env.VITE_ABLY_ENDPOINT }
+            : {}),
+    });
+}
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 

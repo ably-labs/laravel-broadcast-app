@@ -34,7 +34,7 @@ const notification = useEchoNotification<Invite, 'ably'>(
     INVITE_TYPE,
 );
 
-// Client only: during server rendering the composable subscribes to nothing and channel() is null.
+// Browser only: the invite root is created only in the browser (see app.ts), so channel() is set here.
 onMounted(() => {
     notification
         .channel()

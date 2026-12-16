@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, WhenMounted } from '@inertiajs/vue3';
 import ChatRooms from '@/components/chat/ChatRooms.vue';
 import ConnectionBar from '@/components/chat/ConnectionBar.vue';
 import InviteSwitch from '@/components/chat/InviteSwitch.vue';
@@ -47,8 +47,10 @@ import { register } from '@/routes';
         >
             <main class="w-full max-w-[335px] space-y-4 lg:max-w-4xl">
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                    <ConnectionBar />
-                    <InviteSwitch v-if="$page.props.auth.user" />
+                    <WhenMounted>
+                        <ConnectionBar />
+                        <InviteSwitch v-if="$page.props.auth.user" />
+                    </WhenMounted>
                 </div>
                 <ChatRooms mode="public" />
             </main>

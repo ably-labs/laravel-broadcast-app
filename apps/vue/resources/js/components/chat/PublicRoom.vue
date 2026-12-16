@@ -39,7 +39,7 @@ const pub = useEchoPublic<{ message?: unknown }, 'ably'>(
 // One request helper per room, so each tab keeps its own draft
 const http = useHttp({ channelName: props.name, message: '' });
 
-// Client only: during server rendering the composable subscribes to nothing and channel() is null.
+// Rooms render in the browser only (the user opens them), never during server rendering.
 // On the client it subscribed during setup, so channel() is set here, before any attach result arrives.
 onMounted(() => {
     pub.channel()
