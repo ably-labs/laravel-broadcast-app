@@ -27,7 +27,11 @@ node run.mjs --apps blade
 
 There is nothing to put in any `.env` file: the run needs no Ably key of its own, and it never reads or writes your `.env`.
 
-The run rebuilds the app's assets against the sandbox, and rebuilds them for production when it ends. Run it in a fresh clone or a `git worktree` if you want to keep your own build, or pass `--keep-build` to skip the final rebuild (the app then keeps pointing at the sandbox until you run `npm run build` again). The run stops if the app has a running Vite dev server (`public/hot`) or a configuration cache (`bootstrap/cache/config.php`).
+The run rebuilds the app's assets against the sandbox, and rebuilds them for production when it ends. Run it in a fresh clone or a `git worktree` if you want to keep your own build, or pass `--keep-build` to skip the final rebuild (the app then keeps pointing at the sandbox until you run `npm run build`, or `npm run build:ssr` in the React, Vue and Svelte apps, again). The run stops if the app has a running Vite dev server (`public/hot`) or a configuration cache (`bootstrap/cache/config.php`).
+
+### Server-side rendering
+
+The React, Vue and Svelte apps render their pages on the server (`ssr: true` in their file in [`apps/`](apps)), and the run tests them that way. For each of them it builds with `npm run build:ssr` (the browser assets and the server bundle in `bootstrap/ssr`), starts the Inertia SSR server with `php artisan inertia:start-ssr` ([Inertia docs](https://inertiajs.com/docs/v3/advanced/server-side-rendering#running-the-ssr-server)), waits until its health check at `http://127.0.0.1:13714/health` succeeds, and stops the server with `php artisan inertia:stop-ssr` when the app's tests end. It also sets `INERTIA_SSR_THROW_ON_ERROR=true` ([`throw_on_error`](https://inertiajs.com/docs/v3/advanced/server-side-rendering#throwing-on-error)), so a page whose server render throws fails its test instead of quietly falling back to rendering in the browser. The three apps share that port, so they run one after another, and the run does not start while something already answers there: stop your own renderer first (`php artisan inertia:stop-ssr`). The Blade app has no server-side rendering: it is built with `npm run build`, and the server-side rendering checks do not run for it.
 
 ## Run the tests from the Playwright UI
 
@@ -42,7 +46,7 @@ E2E_SLOWMO=500 node run.mjs --apps blade --ui-port=8080 --headed   # and slows e
 ```
 
 1. Start it with one of the commands above. The run creates the sandbox app, resets the database and builds the assets first, which takes a minute. Then it prints `Listening on http://localhost:8080` (with `--ui` the window opens by itself).
-2. Find a test in the list on the left. Tests are grouped by file (`auth.spec.ts`, `journeys.spec.ts`, `navigation.spec.ts`, `private.spec.ts`, `public.spec.ts`) and named after the journeys in this README. The filter box narrows the list.
+2. Find a test in the list on the left. Tests are grouped by file (`auth.spec.ts`, `journeys.spec.ts`, `navigation.spec.ts`, `private.spec.ts`, `public.spec.ts`, and `ssr.spec.ts` in the React, Vue and Svelte apps) and named after the journeys in this README. The filter box narrows the list.
 3. Press the play button next to a test, a file, or the toolbar button (F5) to run everything. The "watch" eye re-runs the tests when a test file changes.
 4. Watch it. The timeline at the top and the action list show each step as it happens. Click a step to see the page before and after it, and to read the locator, the log, the console and the network calls. Every journey uses two users in two separate browser contexts, and the action list shows the steps of both.
 5. For real browser windows, start with `--headed` (see the commands above). Each context then opens its own window, on the machine that runs the tests.
@@ -51,7 +55,7 @@ E2E_SLOWMO=500 node run.mjs --apps blade --ui-port=8080 --headed   # and slows e
 Things to know:
 
 - `--ui` opens a window on the machine that runs the tests. `--ui-port=<port>` serves the same UI as a web page and opens it in your browser; for a live demo, use that or `--ui` on the presenting machine. `--ui-host=0.0.0.0` makes the page reachable from the network, and anyone who can reach it can run code on your machine, so only use it on a network you trust. UI mode has no "Show browser" switch in Playwright 1.65; `--headed` is how you get real windows.
-- Stopping cleans up like a normal run: the sandbox app is deleted, the app server is stopped, and the assets are rebuilt for production unless you passed `--keep-build`. The sandbox app lives for the whole session, so there is no time limit on the session.
+- Stopping cleans up like a normal run: the sandbox app is deleted, the app server (and the SSR server, for React, Vue and Svelte) is stopped, and the assets are rebuilt for production unless you passed `--keep-build`. The sandbox app lives for the whole session, so there is no time limit on the session.
 - Use one app at a time. With `--apps blade,svelte --ui` the second app's UI only opens after you close the first app's window; Ctrl+C stops the whole run.
 - The tests run one at a time, because the "Online" list is shared by everyone signed in to an app. The two leave-and-rejoin journeys and the Welcome-and-dashboard round trip (journey 27) are marked as skipped (`fixme`) until [the ably-js issue](https://github.com/ably/ably-pubsub-js/issues/361) is fixed.
 - Going back and forth between Welcome and the dashboard in the starter-kit apps can log an Ably detach error (90001) while the layout's Online presence channel is left and rejoined; the other journeys avoid that round trip, and journey 27 is the one that makes it. This is the same known ably-js issue, https://github.com/ably/ably-pubsub-js/issues/361. Invites are not affected, because the invite listener stays subscribed.
@@ -68,11 +72,15 @@ Things to know:
 - Every app has its own port, set in its file in [`apps/`](apps) (Blade uses 18000), so the tests never talk to a development server on the usual ports. The server is always started fresh and never reused.
 - Waits are tight on purpose, since delivery takes about a second: 5 s for messages, presence lines, counts and dialogs, and 10 s where a fresh connection or a token-authenticated channel attach is involved (the `connected` status, "Subscribed to ...", and the member count right after a fresh join, because the first presence sync is the slowest step). On CI, each test gets up to two retries: a test that passes on a retry passes the run but is reported as flaky (a warning annotation on the workflow run, and in the HTML report), and a test that fails every attempt fails the run.
 - Each test uses its own users and room names (unique across workers too: Playwright starts a new worker after a failure), and the tests run one at a time, because the "Online" list is shared by everyone signed in to an app.
-- To add an app, add its file to [`apps/`](apps): its port, the page a signed-in user lands on, a signed-in page that is not the chat page (`awayPath`, if it has one), the signed-in pages in the order they link to each other (`signedInPaths`), and the selectors for the login form and the logout menu. The tests are the same for every app.
+- In the apps that render on the server, a form can be submitted before the page has hydrated, which makes it a plain form post, so the sign-in step retries the whole sign-in until it lands on the chat page ([`toPass`](https://playwright.dev/docs/test-assertions#expecttopass)).
+- `npm run typecheck` type-checks the specs, the support files and the app definitions with `tsc` (`tsconfig.json`, with the Node types from `@types/node`); it runs no tests.
+- To add an app, add its file to [`apps/`](apps): its port, the page a signed-in user lands on, a signed-in page that is not the chat page (`awayPath`, if it has one), the signed-in pages in the order they link to each other (`signedInPaths`), the selectors for the login form and the logout menu, and `ssr: true` if it renders on the server. The tests are the same for every app.
 
 ## What these tests cover
 
 Each journey below is one test, and the test title uses the journey's wording. Every journey runs against each app (Blade, React, Vue and Svelte) on a fresh Ably sandbox app. "Home" is `/` for every app. "The chat page" is `/` in the Blade app and `/dashboard` in the starter-kit apps. Users A and B are two separate browsers (Playwright contexts) with their own cookies. Room names are unique per run. The invite journeys give their users unique names too, so a person's row and toast can be found by name; the texts below still say Alice and Bob.
+
+A full run reports 25 passed and 2 skipped for Blade, and 29 passed and 3 skipped for each of React, Vue and Svelte (including the four [server-side rendering checks](#server-side-rendering-checks)).
 
 ### 1. A guest broadcasts to a public room
 *As a guest, I want to broadcast a message to a public room so that everyone in that room sees it.*
@@ -216,3 +224,13 @@ Each journey below is one test, and the test title uses the journey's wording. E
 - Steps: Alice signs in. Bob signs in, loads Welcome, and clicks its Dashboard link. He goes back to Welcome with the browser's back button, and clicks the Dashboard link again. Only the starter-kit apps run this journey: the Blade app has a single signed-in page.
 - Expected: each time Bob arrives on the dashboard, "Online: 2" shows and the list has Alice's row, and the page logs no console error.
 - Skipped for now: fails until ably-js waits for a pending detach before attaching (spec RTL4h): https://github.com/ably/ably-pubsub-js/issues/361. The count and the list are right; the journey only fails because ably-js logs a detach error (90001, an attach while the channel is still detaching) when the layout's Online channel is left and attached again.
+
+## Server-side rendering checks
+
+`specs/ssr.spec.ts` runs for the React, Vue and Svelte apps only. It has four tests: the first two fetch pages without JavaScript and check the HTML that the server rendered into the page's root element, and the other two load pages in the browser and check that they hydrate cleanly.
+
+- A guest gets server-rendered pages, and a failing server render is not hidden: the SSR server's health check answers, the app's `ssr` config has `throw_on_error` on, and `/`, `/login` and `/register` come back with their content rendered on the server.
+- A signed-in user gets server-rendered pages: `/`, the dashboard and `/settings/profile`.
+- On every page those two fetch, the connection status and the Online count are not in the server's HTML, because they render only after mount (Inertia's [`WhenMounted`](https://inertiajs.com/docs/v3/advanced/server-side-rendering#client-only-components)).
+- A guest loads Welcome, and a signed-in user loads Welcome and then the dashboard, without a hydration mismatch: the page reports no hydration warning or error, and the connection status reaches `connected`.
+- Known limit: in the Svelte app, `/settings/profile` logs one `hydration_mismatch` warning. The starter kit's own `DeleteUser` puts a `Button` inside a `DialogTrigger` (a button inside a button), which the browser re-nests, so the hydration checks leave that page out. The kit is left unchanged.

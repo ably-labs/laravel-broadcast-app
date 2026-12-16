@@ -80,7 +80,7 @@ See [`e2e/README.md`](e2e/README.md) for the one-time setup and all the options.
 
 The apps use pre-release versions of the Ably packages, which are not published yet:
 
-- **Echo 2.0.0** is installed from the tarballs in [`vendor-local/`](vendor-local), built from the latest branch of Ably's Laravel Echo 2.0 work. `vendor-local/SHA256SUMS` holds their checksums (`cd vendor-local && shasum -a 256 -c SHA256SUMS`).
+- **Echo 2.0.0** is installed from the tarballs in [`vendor-local/`](vendor-local), built from the latest branch of Ably's Laravel Echo 2.0 work. They replace an earlier build with the same version number: in this one the Echo adapters behave like upstream Laravel Echo during server-side rendering (they run only in the browser), and the starter-kit apps are set up for that (see Server-side rendering in the [React](apps/react/README.md#server-side-rendering), [Vue](apps/vue/README.md#server-side-rendering) and [Svelte](apps/svelte/README.md#server-side-rendering) READMEs). `vendor-local/SHA256SUMS` holds their checksums (`cd vendor-local && shasum -a 256 -c SHA256SUMS`).
 - **ably/laravel-broadcaster 2.0** is installed from its GitHub branch through a Composer VCS repository in each app's `composer.json`.
 
 The `vendor-local/` tarballs are temporary until the Echo 2.0 and laravel-broadcaster 2.0 release; then the apps install the published packages.
