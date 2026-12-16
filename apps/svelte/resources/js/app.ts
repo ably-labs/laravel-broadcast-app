@@ -8,12 +8,14 @@ import { initializeFlashToast } from '@/lib/flash-toast';
 import { initializeTheme } from '@/lib/theme.svelte';
 import { configureEcho } from '@ably/laravel-echo-svelte';
 
-configureEcho({
-    broadcaster: 'ably',
-    ...(import.meta.env.VITE_ABLY_ENDPOINT
-        ? { endpoint: import.meta.env.VITE_ABLY_ENDPOINT }
-        : {}),
-});
+if (typeof window !== 'undefined') {
+    configureEcho({
+        broadcaster: 'ably',
+        ...(import.meta.env.VITE_ABLY_ENDPOINT
+            ? { endpoint: import.meta.env.VITE_ABLY_ENDPOINT }
+            : {}),
+    });
+}
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 

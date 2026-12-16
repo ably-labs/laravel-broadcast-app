@@ -7,7 +7,7 @@
     import { onMount } from 'svelte';
 
     // The connection status and socket id: one bar per page (the app layout, or the Welcome page).
-    // Both runes are safe during server rendering: they show "disconnected" and no socket id there.
+    // Renders after mount only (WhenMounted in the app layout and on Welcome): Echo is not configured on the server.
 
     const status = useConnectionStatus();
     const socketId = useSocketId();

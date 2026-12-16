@@ -23,8 +23,8 @@
         onlineState.users ? String(memberCount(onlineState.users)) : '–',
     );
 
-    // Client only: during server rendering the rune subscribes to nothing and channel() is null.
-    // On the client it subscribed during component setup, so channel() is set here.
+    // Renders after mount only (WhenMounted in the app layout): the rune subscribed during component setup,
+    // so channel() is set here.
     onMount(() => {
         presence
             .channel()
