@@ -9,7 +9,7 @@ type ConnectionChange = { current: string; reason?: { code?: number } | null };
 
 /** The live connection status and socket id. Exactly one per page: the app layout or the Welcome page renders it. */
 export function ConnectionBar() {
-    // During server rendering and hydration these are "disconnected" and undefined, then the live values
+    // Renders after mount only (WhenMounted in the app layout and on Welcome): Echo is not configured on the server
     const status = useConnectionStatus();
     const socketId = useSocketId();
 

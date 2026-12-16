@@ -8,12 +8,14 @@ import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { configureEcho } from '@ably/laravel-echo-react';
 
-configureEcho({
-    broadcaster: 'ably',
-    ...(import.meta.env.VITE_ABLY_ENDPOINT
-        ? { endpoint: import.meta.env.VITE_ABLY_ENDPOINT }
-        : {}),
-});
+if (typeof window !== 'undefined') {
+    configureEcho({
+        broadcaster: 'ably',
+        ...(import.meta.env.VITE_ABLY_ENDPOINT
+            ? { endpoint: import.meta.env.VITE_ABLY_ENDPOINT }
+            : {}),
+    });
+}
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
