@@ -1,4 +1,4 @@
-import { test, expect } from '../support/fixtures';
+import { test, expect } from '../support/fixtures.ts';
 
 test('a registered user signs in', async ({ openGuest, createUser, login, app }) => {
     const { page } = await openGuest();

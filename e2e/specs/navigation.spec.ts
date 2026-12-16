@@ -1,4 +1,4 @@
-import { test, expect, onlineRow, uniqueUser } from '../support/fixtures';
+import { test, expect, onlineRow, uniqueUser } from '../support/fixtures.ts';
 
 // Only the starter-kit apps move between pages without a page load, so playwright.config.ts leaves this file out for
 // an app with a single signed-in page.

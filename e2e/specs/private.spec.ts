@@ -1,4 +1,4 @@
-import { test, expect, PRESENCE_SYNC, activePane, expectSeenOnce, joinPrivate, joinPublic, leave, messages, send, submitRoom, tab, uniqueRoom, waitForPresence } from '../support/fixtures';
+import { test, expect, PRESENCE_SYNC, activePane, expectSeenOnce, joinPrivate, joinPublic, leave, messages, send, submitRoom, tab, uniqueRoom, waitForPresence } from '../support/fixtures.ts';
 
 test('a signed-in user joins a private room and sees another member join', async ({ openUser }) => {
     const a = await openUser('Alice');

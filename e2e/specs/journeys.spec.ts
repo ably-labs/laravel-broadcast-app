@@ -1,4 +1,4 @@
-import { test, expect, PRESENCE_SYNC, type Session, activePane, expectSeenOnce, expectSeenOnceAs, inviteButton, inviteState, joinPrivate, joinPublic, leave, messages, onlineRow, send, tab, toasts, uniqueRoom, uniqueUser, waitForInviteChannel, waitForPresence } from '../support/fixtures';
+import { test, expect, PRESENCE_SYNC, type Session, activePane, expectSeenOnce, expectSeenOnceAs, inviteButton, inviteState, joinPrivate, joinPublic, leave, messages, onlineRow, send, tab, toasts, uniqueRoom, uniqueUser, waitForInviteChannel, waitForPresence } from '../support/fixtures.ts';
 
 // Alice has two tabs open and Bob has one; all three are in the same private and public room, with the public room's tab showing.
 async function aliceInTwoTabsAndBob(openUser: (name: string) => Promise<Session>) {

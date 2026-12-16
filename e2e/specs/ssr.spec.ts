@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { dirFor, php, ssrUrl } from '../support/apps.ts';
-import { test, expect } from '../support/fixtures';
+import { test, expect } from '../support/fixtures.ts';
 
 // Server-side rendering in the starter-kit apps (playwright.config.ts leaves this file out for an app without it).
 // run.mjs builds the server bundle, starts the Inertia renderer and sets INERTIA_SSR_THROW_ON_ERROR=true, so a
