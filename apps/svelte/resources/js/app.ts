@@ -8,6 +8,7 @@ import { initializeFlashToast } from '@/lib/flash-toast';
 import { initializeTheme } from '@/lib/theme.svelte';
 import { configureEcho } from '@ably/laravel-echo-svelte';
 
+// Echo runs only in the browser; skip configureEcho during SSR: https://github.com/ably-forks/laravel-echo/blob/cbb2b19aa452b69fff87a85e57dd5ce0ebdc9337/packages/svelte/README.md#server-side-rendering
 if (typeof window !== 'undefined') {
     configureEcho({
         broadcaster: 'ably',

@@ -8,6 +8,7 @@ import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
 import { configureEcho } from '@ably/laravel-echo-vue';
 
+// Echo runs only in the browser; skip configureEcho during SSR: https://github.com/ably-forks/laravel-echo/blob/cbb2b19aa452b69fff87a85e57dd5ce0ebdc9337/packages/vue/README.md#server-side-rendering
 if (typeof window !== 'undefined') {
     configureEcho({
         broadcaster: 'ably',

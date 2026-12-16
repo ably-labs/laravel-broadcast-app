@@ -41,7 +41,7 @@ function watchHydration(page: Page): string[] {
     return reported;
 }
 
-/** A full page load that ends once the page has hydrated: the connection status only renders after mount. */
+/** A full page load that ends once the page has hydrated: the connection status renders after mount (https://inertiajs.com/docs/v3/advanced/server-side-rendering#client-only-components). */
 async function load(page: Page, path: string) {
     await page.goto(path);
     await expect(page.getByTestId('connection-status')).toHaveText('connected', { timeout: 10_000 });

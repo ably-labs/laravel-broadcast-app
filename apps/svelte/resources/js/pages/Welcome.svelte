@@ -51,6 +51,7 @@
     >
         <main class="w-full max-w-[335px] space-y-4 lg:max-w-4xl">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <!-- Echo row, rendered only after mount in the browser: https://inertiajs.com/docs/v3/advanced/server-side-rendering#client-only-components -->
                 <WhenMounted>
                     <ConnectionBar />
                     {#if auth.user}

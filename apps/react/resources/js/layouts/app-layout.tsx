@@ -19,6 +19,7 @@ export default function AppLayout({
     return (
         <AppLayoutTemplate breadcrumbs={breadcrumbs}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-2 text-sm">
+                {/* Echo row, rendered only after mount in the browser: https://inertiajs.com/docs/v3/advanced/server-side-rendering#client-only-components */}
                 <WhenMounted>
                     <ConnectionBar />
                     {auth.user && (

@@ -56,7 +56,7 @@ function start(command, args, options) {
     return child;
 }
 
-/** Whether anything answers on the renderer's health URL, with any status. */
+// The renderer's health check, as Inertia's own SSR check calls it: https://github.com/inertiajs/inertia-laravel/blob/v3.8.0/src/Ssr/HttpGateway.php#L190
 async function rendererAnswers() {
     try {
         const response = await fetch(`${ssrUrl}/health`, { signal: AbortSignal.timeout(1_000) });
@@ -172,6 +172,7 @@ async function runApp(app, options) {
 
         if (app.ssr) {
             console.log(`[e2e] ${name}: starting the Inertia SSR server on ${ssrUrl}`);
+            // Start the Inertia SSR server: https://inertiajs.com/docs/v3/advanced/server-side-rendering#running-the-ssr-server
             renderer = start(php, ['artisan', 'inertia:start-ssr'], { cwd: dir, env });
             if (!(await waitForRenderer(renderer, 30_000))) {
                 if (aborting) return 130;
@@ -184,8 +185,7 @@ async function runApp(app, options) {
         code = await run(path.join(here, 'node_modules', '.bin', 'playwright'), ['test', `--project=${name}`, ...options.passthrough], { cwd: here, env });
     } finally {
         if (renderer) {
-            // stop-ssr asks the renderer to shut down; SIGINT covers a renderer that did not get the request
-            // (it reaches the renderer's Node process through artisan only where PHP has pcntl).
+            // Stop the Inertia SSR server, then SIGINT in case it did not get the request: https://inertiajs.com/docs/v3/advanced/server-side-rendering#running-the-ssr-server
             const running = () => renderer.exitCode === null && renderer.signalCode === null;
             if (running()) await run(php, ['artisan', 'inertia:stop-ssr'], { cwd: dir, env: baseEnv });
             if (running()) renderer.kill('SIGINT');
