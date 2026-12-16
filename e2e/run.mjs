@@ -57,6 +57,7 @@ function start(command, args, options) {
 }
 
 // The renderer's health check, as Inertia's own SSR check calls it: https://github.com/inertiajs/inertia-laravel/blob/v3.8.0/src/Ssr/HttpGateway.php#L190
+// Any HTTP status counts as answering (something listens there, and start-ssr would stop it); only a 2xx counts as up.
 async function rendererAnswers() {
     try {
         const response = await fetch(`${ssrUrl}/health`, { signal: AbortSignal.timeout(1_000) });
@@ -186,6 +187,7 @@ async function runApp(app, options) {
     } finally {
         if (renderer) {
             // Stop the Inertia SSR server, then SIGINT in case it did not get the request: https://inertiajs.com/docs/v3/advanced/server-side-rendering#running-the-ssr-server
+            // stop-ssr asks over HTTP; the SIGINT reaches the renderer's Node process only where PHP has pcntl (start-ssr forwards it then).
             const running = () => renderer.exitCode === null && renderer.signalCode === null;
             if (running()) await run(php, ['artisan', 'inertia:stop-ssr'], { cwd: dir, env: baseEnv });
             if (running()) renderer.kill('SIGINT');
