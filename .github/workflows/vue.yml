@@ -3,9 +3,9 @@ name: vue
 on:
   push:
     branches: [main, v2]
-    paths: ['apps/vue/**', 'e2e/**', 'vendor-local/**', '.github/workflows/vue.yml']
+    paths: ['apps/vue/**', 'e2e/**', '.github/workflows/vue.yml']
   pull_request:
-    paths: ['apps/vue/**', 'e2e/**', 'vendor-local/**', '.github/workflows/vue.yml']
+    paths: ['apps/vue/**', 'e2e/**', '.github/workflows/vue.yml']
   workflow_dispatch:
 
 permissions:
