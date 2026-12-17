@@ -229,7 +229,7 @@ A full run reports 25 passed and 2 skipped for Blade, and 29 passed and 3 skippe
 
 `specs/ssr.spec.ts` runs for the React, Vue and Svelte apps only. It has four tests: the first two fetch pages without JavaScript and check the HTML that the server rendered into the page's root element, and the other two load pages in the browser and check that they hydrate cleanly.
 
-- A guest gets server-rendered pages, and a failing server render is not hidden: the SSR server's health check answers, the app's `ssr` config has `throw_on_error` on, and `/`, `/login` and `/register` come back with their content rendered on the server.
+- A guest gets server-rendered pages, and a failing server render is not hidden: the SSR server's health check answers, the app's `ssr` config has `throw_on_error` on, Inertia's gateway renders the page of `/` but throws for a page the renderer cannot render (a component that does not exist) instead of returning nothing for the browser to render, and `/`, `/login` and `/register` come back with their content rendered on the server.
 - A signed-in user gets server-rendered pages: `/`, the dashboard and `/settings/profile`.
 - On every page those two fetch, the connection status and the Online count are not in the server's HTML, because they render only after mount (Inertia's [`WhenMounted`](https://inertiajs.com/docs/v3/advanced/server-side-rendering#client-only-components)).
 - A guest loads Welcome, and a signed-in user loads Welcome and then the dashboard, without a hydration mismatch: the page reports no hydration warning or error, and the connection status reaches `connected`.

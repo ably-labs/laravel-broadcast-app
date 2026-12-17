@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
-import { dirFor, php, ssrUrl } from '../support/apps.ts';
+import { dirFor, php, ssrUrl, type App } from '../support/apps.ts';
 import { test, expect } from '../support/fixtures.ts';
 
 // Server-side rendering in the starter-kit apps (playwright.config.ts leaves this file out for an app without it).
@@ -22,6 +22,21 @@ async function serverMarkup(request: APIRequestContext, path: string): Promise<s
     expect(markup, `Echo row left out of the server render of ${path}`).not.toContain('data-testid="connection-status"');
     expect(markup).not.toContain('data-testid="online-count"');
     return markup;
+}
+
+/** What Inertia's own gateway does with a page: `rendered` with the body for a render, `failed` with the error type for an SsrException, `null` when it fell back to the browser. */
+function dispatchToRenderer(app: App, page: object) {
+    const encoded = Buffer.from(JSON.stringify(page)).toString('base64');
+    const code = `
+        try {
+            $response = app(\\Inertia\\Ssr\\Gateway::class)->dispatch(json_decode(base64_decode('${encoded}'), true));
+            echo json_encode($response === null ? null : ['rendered' => $response->body]);
+        } catch (\\Inertia\\Ssr\\SsrException $e) {
+            echo json_encode(['failed' => $e->type()?->value, 'message' => $e->getMessage()]);
+        }`;
+    const result = spawnSync(php, ['artisan', 'tinker', '--execute', code], { cwd: dirFor(app), env: process.env, encoding: 'utf8' });
+    expect(result.status, result.stderr).toBe(0);
+    return JSON.parse(result.stdout.trim()) as { rendered?: string; failed?: string; message?: string } | null;
 }
 
 // React's production build reports a mismatch as an uncaught error with a code (418: the HTML did not match,
@@ -55,6 +70,17 @@ test('a guest gets server-rendered pages, and a failing server render is not hid
     const result = spawnSync(php, ['artisan', 'tinker', '--execute', code], { cwd: dirFor(app), env: process.env, encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
     expect(JSON.parse(result.stdout.trim())).toMatchObject({ enabled: true, url: ssrUrl, throw_on_error: true });
+
+    // With throw_on_error (https://inertiajs.com/docs/v3/advanced/server-side-rendering#throwing-on-error) a render the renderer
+    // rejects throws instead of returning null for the browser to render. The control is the real page of GET /, so the gateway is known to reach the renderer.
+    const home = await (await request.get('/')).text();
+    const pageJson = /<script data-page="app" type="application\/json">(.*?)<\/script>/s.exec(home)?.[1];
+    expect(pageJson, 'the page object in the HTML of /').toBeTruthy();
+    const control = dispatchToRenderer(app, JSON.parse(pageJson!));
+    expect(control?.rendered, 'the gateway renders the page of /').toContain('data-testid="chat"');
+    const missing = dispatchToRenderer(app, { component: 'ssr-check/missing-page', props: {}, url: '/', version: '' });
+    expect(missing?.failed, `a page the renderer cannot render must throw, got ${JSON.stringify(missing)}`).toBeTruthy();
+    expect(missing?.failed, missing?.message).not.toBe('connection');
 
     expect(await serverMarkup(request, '/')).toContain('data-testid="chat" data-mode="public"');
     expect(await serverMarkup(request, '/login')).toContain('data-test="login-button"');
