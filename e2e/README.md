@@ -225,6 +225,11 @@ A full run reports 25 passed and 2 skipped for Blade, and 29 passed and 3 skippe
 - Expected: each time Bob arrives on the dashboard, "Online: 2" shows and the list has Alice's row, and the page logs no console error.
 - Skipped for now: fails until ably-js waits for a pending detach before attaching (spec RTL4h): https://github.com/ably/ably-pubsub-js/issues/361. The count and the list are right; the journey only fails because ably-js logs a detach error (90001, an attach while the channel is still detaching) when the layout's Online channel is left and attached again.
 
+### 28. A guest on the Welcome page signs in with its Log in link and stays connected as the user without a reload
+*As a guest on the Welcome page, I want to sign in with its Log in link and stay connected in real time, without the page reloading.*
+- Steps: Bob signs in and stays on the dashboard. Alice opens Welcome as a guest and waits until it is connected. She clicks the page's Log in link (a visit inside the page, not a page load), fills in the form and submits it, and lands on the dashboard. Only the starter-kit apps run this journey: in the Blade app the Log in link is a page load.
+- Expected: Alice's page is still the page she loaded, and its connection status is `connected` again within 10 seconds, after Echo switched the open connection from the guest to her. Bob's Online count shows 2 and his list has one row for Alice, with no guest entry. The page logs no console error and no uncaught page error: ably-js's 40102 lines for the switch are warnings, and the 40102 does not reach the app's `error()` callbacks.
+
 ## Server-side rendering checks
 
 `specs/ssr.spec.ts` runs for the React, Vue and Svelte apps only. It has four tests: the first two fetch pages without JavaScript and check the HTML that the server rendered into the page's root element, and the other two load pages in the browser and check that they hydrate cleanly.
