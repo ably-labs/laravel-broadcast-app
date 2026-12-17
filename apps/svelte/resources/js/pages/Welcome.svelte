@@ -3,6 +3,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import ChatRooms from '@/components/chat/ChatRooms.svelte';
     import ConnectionBar from '@/components/chat/ConnectionBar.svelte';
+    import InviteSwitch from '@/components/chat/InviteSwitch.svelte';
     import { toUrl } from '@/lib/utils';
     import { dashboard, login } from '@/routes';
     import { register } from '@/routes';
@@ -49,7 +50,12 @@
         class="flex w-full items-center justify-center opacity-100 transition-opacity duration-750 lg:grow starting:opacity-0"
     >
         <main class="w-full max-w-[335px] space-y-4 lg:max-w-4xl">
-            <ConnectionBar />
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <ConnectionBar />
+                {#if auth.user}
+                    <InviteSwitch />
+                {/if}
+            </div>
             <ChatRooms mode="public" />
         </main>
     </div>

@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { InviteRoot } from '@/components/chat/invite-listener';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -31,11 +32,13 @@ void createInertiaApp({
         }
     },
     strictMode: true,
-    withApp(app) {
+    withApp(app, { page }) {
         return (
             <TooltipProvider delayDuration={0}>
                 {app}
                 <Toaster />
+                {/* Outside the pages, so the user channel for invites stays attached from one page to the next */}
+                <InviteRoot initialUserId={page.props.auth?.user?.id ?? null} />
             </TooltipProvider>
         );
     },

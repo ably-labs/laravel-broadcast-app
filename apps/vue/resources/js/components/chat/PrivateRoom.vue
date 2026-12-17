@@ -2,7 +2,7 @@
 import {
     echo,
     useEcho,
-    useEchoPresence,
+    usePresenceChannel,
     useSocketId,
 } from '@ably/laravel-echo-vue';
 import { useHttp } from '@inertiajs/vue3';
@@ -39,6 +39,7 @@ import {
     typingText,
 } from '@/lib/chat';
 import type { Member, Whisper } from '@/lib/chat';
+import { setRoomMembers } from '@/lib/online';
 import { privateEvent } from '@/routes';
 
 // One joined private room: two Echo channels of the same name. The private channel carries
@@ -82,7 +83,7 @@ const priv = useEcho<{ message?: unknown }, 'ably'>(
     PRIVATE_EVENT,
     (data) => addBroadcast(state, data?.message),
 );
-const pres = useEchoPresence<unknown, 'ably'>(props.name);
+const pres = usePresenceChannel<'ably'>(props.name);
 
 const memberCount = computed(() =>
     state.members ? String(state.members.size) : '–',
@@ -127,7 +128,15 @@ onMounted(() => {
     }
 });
 
+// Share the members with the Online list, which marks who is in the room already
+watch(
+    () => (state.members ? [...state.members.keys()].map(Number) : null),
+    (ids) => setRoomMembers(props.name, ids),
+    { immediate: true },
+);
+
 onUnmounted(() => {
+    setRoomMembers(props.name, null);
     priv.channel().stopListeningForWhisper(WHISPER_MESSAGE, onMessage);
     priv.channel().stopListeningForWhisper(WHISPER_TYPING, onTyping);
     typing.dispose();

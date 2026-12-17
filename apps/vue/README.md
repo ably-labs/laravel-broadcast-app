@@ -22,7 +22,7 @@ composer setup
 
 If you ran `npm install` (or an older `composer setup`) in this folder before, check that `package-lock.json` is unchanged first: `git status --short package-lock.json` should print nothing. If it is listed as modified, restore it with `git checkout HEAD -- package-lock.json` before running `composer setup`.
 
-`composer setup` runs, in order: `composer install`; copy `.env.example` to `.env` if there is no `.env`; `php artisan key:generate`; `php artisan migrate --force` (this also creates the SQLite database file); `npm ci`; and `npm run build`.
+`composer setup` runs, in order: `composer install`; copy `.env.example` to `.env` if there is no `.env`; `php artisan key:generate`; `php artisan migrate --force --seed` (this also creates the SQLite database file and the demo users); `npm ci`; and `npm run build`.
 
 `composer setup` installs the JavaScript packages with `npm ci`, which installs exactly what `package-lock.json` lists and never changes it. To add packages later, use npm 10, or npm 11.6.3 or later: npm 11.6.2 rewrites `package-lock.json` (see [Troubleshooting](#11-troubleshooting)).
 
@@ -34,12 +34,12 @@ To run the steps yourself, in this folder:
 composer install
 cp .env.example .env   # skip if you already have a .env
 php artisan key:generate
-php artisan migrate
+php artisan migrate --seed
 npm ci
 npm run build
 ```
 
-The first `php artisan migrate` asks whether to create `database/database.sqlite`, because it does not exist yet: answer yes. (`composer setup` creates it without asking, because it runs `migrate --force`.)
+The first `php artisan migrate` asks whether to create `database/database.sqlite`, because it does not exist yet: answer yes. (`composer setup` creates it without asking, because it runs `migrate --force --seed`.)
 
 Then configure Ably (step 3) and run the app in two terminals: `php artisan serve` and `npm run dev`. No queue worker is needed for the chat (see [Run in production](#5-run-in-production)).
 
@@ -95,7 +95,7 @@ A queue worker is not needed for the chat: the message events are `ShouldBroadca
 ## 6. Users and sign-in
 
 - Guests use `/`. Signed-in users use `/dashboard`, which needs a verified email address.
-- Run `php artisan db:seed` (in production it asks you to confirm) to create a verified user, `test@example.com` with the password `password`.
+- Run `php artisan db:seed` to create verified users, but only with `APP_ENV=local` (in other environments it creates none): `test@example.com` with the password `password`, and `alice@test.com` and `bob@test.com` with the password `1234`. `composer setup` runs the seeder for you. Existing users are left alone, so it is safe to run again.
 - To create a second verified user, run:
 
     ```sh
@@ -151,6 +151,17 @@ Signing in (it lands on `/dashboard`), registering and signing out (it goes back
 - The public rooms are on the welcome page, so guests can use them. The Online list is in the signed-in layout, and the private rooms are on the dashboard, so they only exist while someone is signed in.
 - Messages to private rooms are client events (whispers) that go from browser to browser. Each private room also has a "Send via server (to others)" checkbox, off by default and not remembered. When it is on, Send posts the message with `useHttp` to `/api/private-event`, with the connection's socket id (`useSocketId`) in the `X-Socket-Id` header, and Laravel broadcasts it to the other members with `toOthers()`. The sender is left out of that broadcast, so it adds its own gray "You" line, marked "(sent to others via server)", when the request succeeds. If the request fails, a dialog shows and the draft stays. Send is disabled, with a hint, while the box is ticked and the connection has no socket id yet.
 - Everyone else in the room, including your other tabs, sees the server-sent message as a bold line. That line has no author, because `PrivateMessageEvent` carries only the room name and the text.
+
+### Inviting someone to a room
+
+- The Online list is a card next to the room panes on the dashboard. It shows everyone who is signed in, one row per person (not you), from the same `room-online` presence channel that gives the "Online: N" count. With a private room open, each person who is not in that room has an Invite button, and people who are show "in <room>". With no private room open, or a public room showing, the list shows names and a hint, and a guest sees no list at all. You appear in other users' Online lists while you are on the dashboard or settings pages (the app layout); on the Welcome page you still receive invites, but others cannot invite you from their list.
+- Invite posts `user_id` and the room name to `POST /api/room-invite`, which needs a signed-in user (`auth`) and is throttled (`throttle:10,1,invite`, a limit of its own). The button then says Invited, and a line under the list says "Invited <name> to <room>". It goes back to Invite after 30 seconds, or at once when the person joins the room. If the request fails, the usual error dialog shows.
+- The server sends a Laravel notification, `RoomInvite`, through the `broadcast` channel to the private channel `App.Models.User.{id}`. Broadcast notifications are queued by default; `RoomInvite` uses `onConnection('sync')` so it is published during the request and no queue worker is needed. The channel is authorized for its owner only (`routes/channels.php`), and the token allows subscribing only.
+- `useEchoNotification('App.Models.User.<id>', callback, 'App.Notifications.RoomInvite')` from `@ably/laravel-echo-vue` listens for invites; its type argument filters on the notification's `type`. Do not disturb calls the composable's `stopListening()`, and `listen()` when it is turned off. The composable keeps the callback it is given, so the callback reads nothing but its argument and module-level values. The toast is a vue-sonner `toast.custom` (`components/chat/InviteToast.vue`). The listener is mounted once, in a small app of its own that `withApp` in `resources/js/app.ts` starts beside the pages, together with the Toaster (the layouts no longer have one), so it stays subscribed on every page, Welcome and settings included, and goes when the user signs out. The Online list shares what `OnlineMembers` and the private rooms report through small reactive stores (`lib/online.ts`, `lib/invite.ts`); each channel still has exactly one `usePresenceChannel` subscription. Join opens the room: from another page the app goes to the dashboard first.
+- Do not disturb is a checkbox next to the connection status. It is off by default and not remembered (a reload turns it off). While it is on, the app stops listening, so invites that arrive meanwhile are dropped, not kept for later. The Do not disturb checkbox is in the layout's header row and on Welcome, and shows "Invites: connecting...", "Invites: on" or "Invites: off (do not disturb)". The sender is not told whether the invitee has Do not disturb on: by design, the invite is simply dropped.
+- Guests never open the user channel. Their page has no Online list, no Do not disturb and no invite state.
+- Known limit: any signed-in user can invite any existing user to any valid private room name (`room-<id>`). The limits are the throttle (10 invites a minute per sender) and the recipient's Do not disturb. "Not in the room" is decided in the browser from the room's presence, because the server cannot see presence, so inviting someone who is already there is harmless: Join just opens the room's tab.
+- Known limit: going back and forth between Welcome and the dashboard (Welcome → dashboard → Welcome → dashboard) can log an Ably detach error (90001) while the layout's Online presence channel is left and rejoined. This is a known ably-js issue: https://github.com/ably/ably-pubsub-js/issues/361. Invites are not affected, because the invite listener stays subscribed.
 
 ### Server-side rendering settings
 

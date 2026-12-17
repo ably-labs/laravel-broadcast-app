@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ChatRooms } from '@/components/chat/chat-rooms';
 import { ConnectionBar } from '@/components/chat/connection-bar';
+import { InviteSwitch } from '@/components/chat/invite-switch';
 import { dashboard, login } from '@/routes';
 import { register } from '@/routes';
 
@@ -40,7 +41,10 @@ export default function Welcome() {
                 </header>
                 <div className="flex w-full items-center justify-center opacity-100 transition-opacity duration-750 lg:grow starting:opacity-0">
                     <main className="w-full max-w-[335px] space-y-4 rounded-lg bg-white p-6 text-sm shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:max-w-4xl dark:bg-[#161615] dark:text-[#EDEDEC] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]">
-                        <ConnectionBar />
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                            <ConnectionBar />
+                            {auth.user && <InviteSwitch />}
+                        </div>
                         <ChatRooms mode="public" />
                     </main>
                 </div>

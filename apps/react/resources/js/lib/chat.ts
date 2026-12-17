@@ -35,6 +35,11 @@ export const TYPING_THROTTLE_MS = 1000;
 // It can't be opened as a chat room: leaving that room would also leave this channel.
 export const ONLINE_ROOM = 'room-online';
 
+// The type of the notification Laravel broadcasts to a user's private channel (App.Models.User.{id}) for an invite
+export const INVITE_TYPE = 'App.Notifications.RoomInvite';
+// An invite toast goes away by itself after this long; the "Invited" label on the sender's button lasts as long
+export const INVITE_TOAST_MS = 30_000;
+
 export const TEXT = {
     publicPrompt: 'Enter the public room name (e.g. notification)',
     privatePrompt: 'Enter the private room name (e.g. room-1, room-2)',
@@ -49,7 +54,16 @@ export const TEXT = {
     privateError:
         'An error occurred while trying to join a private room, check the console for details.',
     sendError: 'The message could not be sent, check the console for details.',
+    inviteError:
+        'The invitation could not be sent, check the console for details.',
+    inviteHint: 'Open a private room to invite someone.',
+    nobodyOnline: 'No one else is online.',
 };
+
+export const inviteText = (from: string, room: string) =>
+    `${from} invited you to ${room}`;
+export const invitedText = (name: string, room: string) =>
+    `Invited ${name} to ${room}`;
 
 let lastMessageId = 0;
 

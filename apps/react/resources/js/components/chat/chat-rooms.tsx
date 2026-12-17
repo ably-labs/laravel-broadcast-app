@@ -1,11 +1,13 @@
 import { router, usePage } from '@inertiajs/react';
-import { useCallback, useReducer } from 'react';
+import { useCallback, useEffect, useReducer } from 'react';
 import { useChatDialog } from '@/components/chat/chat-dialog';
+import { OnlineList } from '@/components/chat/online-list';
 import { PrivateRoom } from '@/components/chat/private-room';
 import { PublicRoom } from '@/components/chat/public-room';
 import { Button } from '@/components/ui/button';
 import { ONLINE_ROOM, TEXT, errorStatus } from '@/lib/chat';
 import type { RoomRef, RoomType } from '@/lib/chat';
+import { takeJoin, useInvite } from '@/lib/invite';
 import { dashboard, register } from '@/routes';
 
 type RoomsState = { rooms: RoomRef[]; activeId: number | null; nextId: number };
@@ -144,6 +146,15 @@ export function ChatRooms({ mode }: { mode: 'public' | 'full' }) {
         [alert],
     );
 
+    // A toast's Join from another page asks for its room to open here
+    const { pendingJoin } = useInvite();
+    useEffect(() => {
+        const name = pendingJoin && mode === 'full' && user ? takeJoin() : null;
+        if (name) {
+            dispatch({ type: 'open', roomType: 'private', name });
+        }
+    }, [pendingJoin, mode, user]);
+
     const onSendError = useCallback(
         (err: unknown) => {
             console.error(err);
@@ -157,69 +168,98 @@ export function ChatRooms({ mode }: { mode: 'public' | 'full' }) {
         (room) => room.type === 'public' || (mode === 'full' && user),
     );
 
+    const onInviteError = useCallback(
+        (err: unknown) => {
+            console.error(err);
+            void alert(TEXT.inviteError);
+        },
+        [alert],
+    );
+
+    // The Online list offers invites to the active room when it is private
+    const active = rooms.find((room) => room.id === state.activeId);
+    const activePrivate = active?.type === 'private' ? active.name : null;
+
     return (
-        <div data-testid="chat" data-mode={mode} className="space-y-3">
-            <div className="flex flex-wrap gap-2">
-                <Button
-                    type="button"
-                    data-testid="join-public"
-                    onClick={() => void joinPublic()}
-                >
-                    Join public room
-                </Button>
-                <Button
-                    type="button"
-                    data-testid="join-private"
-                    onClick={() => void joinPrivate()}
-                >
-                    Join private room
-                </Button>
-            </div>
-
-            <div role="tablist" className="flex flex-wrap gap-1 border-b">
-                {rooms.map((room) => (
-                    <button
-                        key={room.id}
+        <div
+            className={mode === 'full' && user ? 'lg:flex lg:gap-6' : undefined}
+        >
+            <div
+                data-testid="chat"
+                data-mode={mode}
+                className="min-w-0 flex-1 space-y-3"
+            >
+                <div className="flex flex-wrap gap-2">
+                    <Button
                         type="button"
-                        role="tab"
-                        data-testid="tab"
-                        data-type={room.type}
-                        data-room={room.name}
-                        aria-selected={room.id === state.activeId}
-                        onClick={() =>
-                            dispatch({ type: 'activate', id: room.id })
-                        }
-                        className="-mb-px rounded-t-md border border-transparent px-3 py-2 text-sm hover:bg-accent aria-selected:border-border aria-selected:border-b-background aria-selected:bg-background aria-selected:font-semibold"
+                        data-testid="join-public"
+                        onClick={() => void joinPublic()}
                     >
-                        {room.name} ({room.type})
-                    </button>
-                ))}
+                        Join public room
+                    </Button>
+                    <Button
+                        type="button"
+                        data-testid="join-private"
+                        onClick={() => void joinPrivate()}
+                    >
+                        Join private room
+                    </Button>
+                </div>
+
+                <div role="tablist" className="flex flex-wrap gap-1 border-b">
+                    {rooms.map((room) => (
+                        <button
+                            key={room.id}
+                            type="button"
+                            role="tab"
+                            data-testid="tab"
+                            data-type={room.type}
+                            data-room={room.name}
+                            aria-selected={room.id === state.activeId}
+                            onClick={() =>
+                                dispatch({ type: 'activate', id: room.id })
+                            }
+                            className="-mb-px rounded-t-md border border-transparent px-3 py-2 text-sm hover:bg-accent aria-selected:border-border aria-selected:border-b-background aria-selected:bg-background aria-selected:font-semibold"
+                        >
+                            {room.name} ({room.type})
+                        </button>
+                    ))}
+                </div>
+
+                {rooms.map((room) =>
+                    room.type === 'private' && user ? (
+                        <PrivateRoom
+                            key={room.id}
+                            room={room}
+                            user={user}
+                            active={room.id === state.activeId}
+                            onLeave={onLeave}
+                            onError={onError}
+                            onSendError={onSendError}
+                        />
+                    ) : (
+                        <PublicRoom
+                            key={room.id}
+                            room={room}
+                            active={room.id === state.activeId}
+                            onLeave={onLeave}
+                            onError={onError}
+                            onSendError={onSendError}
+                        />
+                    ),
+                )}
+
+                {dialog.element}
             </div>
-
-            {rooms.map((room) =>
-                room.type === 'private' && user ? (
-                    <PrivateRoom
-                        key={room.id}
-                        room={room}
-                        user={user}
-                        active={room.id === state.activeId}
-                        onLeave={onLeave}
-                        onError={onError}
-                        onSendError={onSendError}
+            {mode === 'full' && user && (
+                <aside className="mt-3 shrink-0 lg:mt-0 lg:w-64">
+                    <OnlineList
+                        activeRoom={activePrivate}
+                        me={user.id}
+                        onError={onInviteError}
                     />
-                ) : (
-                    <PublicRoom
-                        key={room.id}
-                        room={room}
-                        active={room.id === state.activeId}
-                        onLeave={onLeave}
-                        onError={onError}
-                        onSendError={onSendError}
-                    />
-                ),
+                </aside>
             )}
-
-            {dialog.element}
         </div>
     );
 }
