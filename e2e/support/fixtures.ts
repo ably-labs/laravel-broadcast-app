@@ -162,6 +162,17 @@ export const test = base.extend<Fixtures & TestOptions>({
 
     login: async ({ app }, use) => {
         await use(async (page, user) => {
+            if (app.ssr) {
+                // A submit before hydration is a plain form post, so retry the whole sign-in: https://playwright.dev/docs/test-assertions#expecttopass
+                await expect(async () => {
+                    await page.goto('/login');
+                    await page.locator(app.login.email).fill(user.email);
+                    await page.locator(app.login.password).fill(user.password);
+                    await page.locator(app.login.submit).click();
+                    await expect(page).toHaveURL((url) => url.pathname === app.chatPath, { timeout: 5_000 });
+                }).toPass({ timeout: 30_000 });
+                return;
+            }
             await page.goto('/login');
             await page.locator(app.login.email).fill(user.email);
             await page.locator(app.login.password).fill(user.password);

@@ -17,7 +17,7 @@ const count = computed(() =>
     onlineState.seen ? String(onlineUsers.size) : '–',
 );
 
-// Client only: during server rendering the composable subscribes to nothing and channel() is null
+// Renders after mount only (WhenMounted in the app layout): the composable subscribed during setup, so channel() is set here
 onMounted(() => {
     presence
         .channel()

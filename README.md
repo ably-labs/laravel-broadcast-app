@@ -29,7 +29,6 @@ Each app uses its own Echo package: `@ably/laravel-echo` for Blade, and the adap
 
 - `apps/`: the four apps, one folder each (`apps/blade/`, `apps/react/`, `apps/vue/`, `apps/svelte/`), as in the table above. Each one is self-contained, with its own `package.json`, `composer.json` and lock files.
 - [`e2e/`](e2e): Playwright browser tests that run against all the apps.
-- [`vendor-local/`](vendor-local): the pre-release Echo packages the apps install (see [Pre-release packages](#pre-release-packages)).
 - `docs/`: the screenshots below.
 - `.github/`: the CI workflows.
 
@@ -76,16 +75,14 @@ node run.mjs --apps blade
 
 See [`e2e/README.md`](e2e/README.md) for the one-time setup and all the options. Add `--ui` to run the tests from the Playwright UI (see [Run the tests from the Playwright UI](e2e/README.md#run-the-tests-from-the-playwright-ui)).
 
-## Pre-release packages
+## Ably packages
 
-The apps use pre-release versions of the Ably packages, which are not published yet:
+The apps install the published Ably packages:
 
-- **Echo 2.0.0** is installed from the tarballs in [`vendor-local/`](vendor-local), built from the latest branch of Ably's Laravel Echo 2.0 work. `vendor-local/SHA256SUMS` holds their checksums (`cd vendor-local && shasum -a 256 -c SHA256SUMS`).
-- **ably/laravel-broadcaster 2.0** is installed from its GitHub branch through a Composer VCS repository in each app's `composer.json`.
+- **Echo 2.0**: [`@ably/laravel-echo`](https://www.npmjs.com/package/@ably/laravel-echo), plus the matching adapter (`@ably/laravel-echo-react`, `@ably/laravel-echo-vue` or `@ably/laravel-echo-svelte`) in the starter-kit apps, from npm. The Echo adapters behave like upstream Laravel Echo during server-side rendering (they run only in the browser), and the starter-kit apps are set up for that (see Server-side rendering in the [React](apps/react/README.md#server-side-rendering), [Vue](apps/vue/README.md#server-side-rendering) and [Svelte](apps/svelte/README.md#server-side-rendering) READMEs).
+- **ably/laravel-broadcaster 2.0**: [`ably/laravel-broadcaster`](https://packagist.org/packages/ably/laravel-broadcaster) from Packagist.
 
-The `vendor-local/` tarballs are temporary until the Echo 2.0 and laravel-broadcaster 2.0 release; then the apps install the published packages.
-
-To pick up newer builds: replace the tarballs and `SHA256SUMS`, then in each app run `npm install --save-dev --ignore-scripts '@ably/laravel-echo@file:../../vendor-local/ably-laravel-echo-2.0.0.tgz'` (plus the app's Echo adapter, if it has one) so the lock file records the new tarballs; for the broadcaster, run `composer update ably/laravel-broadcaster` in each app, on PHP 8.3 so the lock file stays installable on every supported PHP version.
+To update them, run `npm update @ably/laravel-echo` (plus the app's Echo adapter, if it has one) and `composer update ably/laravel-broadcaster` in each app, on PHP 8.3 so the lock file stays installable on every supported PHP version.
 
 ## Screenshots
 

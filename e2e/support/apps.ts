@@ -19,7 +19,15 @@ export interface AppDefinition {
     logout: string[];
     /** The class of the muted gray text, such as the sender's own line in the chat. */
     mutedTextClass: string;
+    /**
+     * The app renders its pages on the server (Inertia server-side rendering): run.mjs builds the server bundle
+     * and starts the renderer, and specs/ssr.spec.ts runs for it.
+     */
+    ssr?: boolean;
 }
+
+/** Where the Inertia renderer listens: the `ssr.url` in each starter-kit app's config/inertia.php. */
+export const ssrUrl = 'http://127.0.0.1:13714';
 
 /** The definition plus the app's name, which is its file name and its directory in the repository. */
 export type App = AppDefinition & { name: string };

@@ -147,10 +147,11 @@ Signing in (it lands on `/dashboard`), registering and signing out (it goes back
 ### Realtime with Echo
 
 - Echo is configured once in `resources/js/app.tsx` with `configureEcho`, which only stores the settings.
-- The Ably connection is created by the first Echo hook that runs (a hook is a function a component calls to use Echo, for example to join a channel). The hooks skip server-side rendering, so the server never opens an Ably connection.
+- The Ably connection is created by the first Echo hook that runs (a hook is a function a component calls to use Echo, for example to join a channel). Echo runs only in the browser, so the server never opens an Ably connection (see [Server-side rendering](#server-side-rendering)).
 - The public rooms are on the welcome page, so guests can use them. The Online list is in the signed-in layout, and the private rooms are on the dashboard, so they only exist while someone is signed in.
 - Messages to private rooms are client events (whispers) that go from browser to browser. Each private room also has a "Send via server (to others)" checkbox, off by default and not remembered. When it is on, Send posts the message with `useHttp` to `/api/private-event`, with the connection's socket id (`useSocketId`) in the `X-Socket-Id` header, and Laravel broadcasts it to the other members with `toOthers()`. The sender is left out of that broadcast, so it adds its own gray "You" line, marked "(sent to others via server)", when the request succeeds. If the request fails, a dialog shows and the draft stays. Send is disabled, with a hint, while the box is ticked and the connection has no socket id yet.
 - Everyone else in the room, including your other tabs, sees the server-sent message as a bold line. That line has no author, because `PrivateMessageEvent` carries only the room name and the text.
+- Signing in from the Welcome page's Log in link does not reload the page, so the open Ably connection, which started as a guest, switches to the user. Ably does not let a connection change its client ID, so ably-js prints a warning in the console, "Connection state: failed ... mismatched clientId for existing connection (40102)", and it can print one more for each attached channel. This is expected: Echo reconnects as the user within a few seconds and re-attaches the channels, and your `error()` callbacks are not called for it. See [Echo's note](https://github.com/ably-forks/laravel-echo/blob/89d773c954a18218ab4c1084dea6afa887347761/UPDATING.md#ablys-console-lines-during-a-login-or-user-switch).
 
 ### Inviting someone to a room
 
@@ -163,15 +164,23 @@ Signing in (it lands on `/dashboard`), registering and signing out (it goes back
 - Known limit: any signed-in user can invite any existing user to any valid private room name (`room-<id>`). The limits are the throttle (10 invites a minute per sender) and the recipient's Do not disturb. "Not in the room" is decided in the browser from the room's presence, because the server cannot see presence, so inviting someone who is already there is harmless: Join just opens the room's tab.
 - Known limit: going back and forth between Welcome and the dashboard (Welcome → dashboard → Welcome → dashboard) can log an Ably detach error (90001) while the layout's Online presence channel is left and rejoined. This is a known ably-js issue: https://github.com/ably/ably-pubsub-js/issues/361. Invites are not affected, because the invite listener stays subscribed.
 
+### Server-side rendering
+
+Echo runs only in the browser: it needs a browser connection to Ably, and like upstream Laravel Echo, the adapter's hooks are not built for server-side rendering (see the [adapter's README](https://github.com/ably-forks/laravel-echo/blob/cbb2b19aa452b69fff87a85e57dd5ce0ebdc9337/packages/react/README.md#server-side-rendering)). So the app follows the upstream setup:
+
+- `configureEcho` in `resources/js/app.tsx` is guarded with `typeof window !== 'undefined'`, so the server never configures Echo.
+- The row with the connection status, the Do not disturb checkbox and (in the app layout) the Online count renders inside Inertia's [`WhenMounted`](https://inertiajs.com/docs/v3/advanced/server-side-rendering#client-only-components), so it appears once the page has mounted in the browser and is not in the server's HTML. The chat rooms open on a user action, so they never render on the server. The rest of each page is still rendered on the server.
+- `config/inertia.php` has the `ssr.throw_on_error` key ([Inertia docs](https://inertiajs.com/docs/v3/advanced/server-side-rendering#throwing-on-error)), set by `INERTIA_SSR_THROW_ON_ERROR` and off by default, so a failing server render falls back to rendering in the browser. The browser tests turn it on, so a page whose server render throws fails its test.
+
 ### Server-side rendering settings
 
-`config/inertia.php` has SSR enabled, with the production renderer at `http://127.0.0.1:13714`. In development, Laravel uses the renderer built into the Vite dev server instead. There is no separate SSR entry file: the Inertia Vite plugin builds it from `resources/js/app.tsx`. This is the starter kit's default, and the app keeps it so it stays as generated.
+`config/inertia.php` has SSR enabled, with the production renderer at `http://127.0.0.1:13714`. In development, Laravel uses the renderer built into the Vite dev server instead. There is no separate SSR entry file: the Inertia Vite plugin builds it from `resources/js/app.tsx`. This is the starter kit's default, and the app keeps it, adding only the `throw_on_error` key described above.
 
 ### Running server-side rendering
 
 - In development, `composer dev` runs the web server, the queue worker, a log viewer (Pail, where supported) and Vite. Vite also renders pages on the server, so there is nothing else to start.
 - In production, run `npm run build:ssr`, then `php artisan inertia:start-ssr` (a Node process) next to the web server.
-- If the renderer can't be reached, Laravel sends the page without server HTML and the browser renders it, so the app still works.
+- If the renderer can't be reached, Laravel sends the page without server HTML and the browser renders it, so the app still works (unless `INERTIA_SSR_THROW_ON_ERROR=true`).
 
 ## 10. Browser tests for this app
 
@@ -184,7 +193,7 @@ npx playwright install chromium
 node run.mjs --apps react
 ```
 
-See [`../../e2e/README.md`](../../e2e/README.md) for the details. The run rebuilds this app's assets with `npm run build` when it ends (unless you pass `--keep-build`); the server-side rendering bundle in `bootstrap/ssr` is left as it was. To watch and run the tests interactively, add `--ui` (see [Run the tests from the Playwright UI](../../e2e/README.md#run-the-tests-from-the-playwright-ui)).
+See [`../../e2e/README.md`](../../e2e/README.md) for the details. The run builds the assets and the server-side rendering bundle with `npm run build:ssr`, starts the SSR renderer on `http://127.0.0.1:13714` with `INERTIA_SSR_THROW_ON_ERROR=true`, and stops it when the tests end; it then rebuilds both for production with `npm run build:ssr` (unless you pass `--keep-build`). Stop your own SSR renderer first (`php artisan inertia:stop-ssr`): the run does not start while something answers on that port. To watch and run the tests interactively, add `--ui` (see [Run the tests from the Playwright UI](../../e2e/README.md#run-the-tests-from-the-playwright-ui)).
 
 ## 11. Troubleshooting
 

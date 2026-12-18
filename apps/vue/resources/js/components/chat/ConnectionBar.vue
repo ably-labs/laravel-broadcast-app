@@ -3,7 +3,7 @@ import { echo, useConnectionStatus, useSocketId } from '@ably/laravel-echo-vue';
 import { onMounted, onUnmounted } from 'vue';
 
 // The connection status and socket id: one bar per page (the app layout, or the Welcome page).
-// Both composables are safe during server rendering: they show "disconnected" and no socket id there.
+// Renders after mount only (WhenMounted in the app layout and on Welcome): Echo is not configured on the server.
 
 const status = useConnectionStatus();
 const socketId = useSocketId();

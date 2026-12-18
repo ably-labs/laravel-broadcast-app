@@ -24,8 +24,12 @@ export default defineConfig<TestOptions>({
     projects: apps.map((app) => ({
         name: app.name,
         use: { app, baseURL: urlFor(app) },
-        // The navigation journey moves between two signed-in pages, so an app with one (Blade) does not register it
-        testIgnore: app.signedInPaths.length > 1 ? undefined : '**/navigation.spec.ts',
+        testIgnore: [
+            // The navigation journey moves between two signed-in pages, so an app with one (Blade) does not register it
+            ...(app.signedInPaths.length > 1 ? [] : ['**/navigation.spec.ts']),
+            // Only an app that renders on the server (not Blade) has server-rendered pages to check
+            ...(app.ssr ? [] : ['**/ssr.spec.ts']),
+        ],
     })),
     // The server starts before any setup code runs, so run.mjs creates the sandbox key first and
     // passes it through the environment. A server that is already running is never reused: it

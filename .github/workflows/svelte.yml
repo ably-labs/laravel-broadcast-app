@@ -3,9 +3,9 @@ name: svelte
 on:
   push:
     branches: [main, v2]
-    paths: ['apps/svelte/**', 'e2e/**', 'vendor-local/**', '.github/workflows/svelte.yml']
+    paths: ['apps/svelte/**', 'e2e/**', '.github/workflows/svelte.yml']
   pull_request:
-    paths: ['apps/svelte/**', 'e2e/**', 'vendor-local/**', '.github/workflows/svelte.yml']
+    paths: ['apps/svelte/**', 'e2e/**', '.github/workflows/svelte.yml']
   workflow_dispatch:
 
 permissions:

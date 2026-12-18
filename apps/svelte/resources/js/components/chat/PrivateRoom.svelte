@@ -101,7 +101,7 @@
         }
     };
 
-    // Client only: during server rendering the runes subscribe to nothing and channel() is null.
+    // Rooms render in the browser only (the user opens them), never during server rendering.
     // On the client they subscribed during component setup, so channel() is set here, before any attach
     // result arrives. Presence callbacks can't be removed, so they are registered once per channel object.
     onMount(() => {

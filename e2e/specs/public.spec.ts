@@ -1,4 +1,4 @@
-import { test, expect, activePane, expectSeenOnce, joinPublic, leave, send, tab, uniqueRoom } from '../support/fixtures';
+import { test, expect, activePane, expectSeenOnce, joinPublic, leave, send, tab, uniqueRoom } from '../support/fixtures.ts';
 
 test('a guest broadcasts to a public room', async ({ openGuest }) => {
     const a = await openGuest();

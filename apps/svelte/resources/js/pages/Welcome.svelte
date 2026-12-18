@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Link, page } from '@inertiajs/svelte';
+    import { Link, page, WhenMounted } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import ChatRooms from '@/components/chat/ChatRooms.svelte';
     import ConnectionBar from '@/components/chat/ConnectionBar.svelte';
@@ -51,10 +51,13 @@
     >
         <main class="w-full max-w-[335px] space-y-4 lg:max-w-4xl">
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <ConnectionBar />
-                {#if auth.user}
-                    <InviteSwitch />
-                {/if}
+                <!-- Echo row, rendered only after mount in the browser: https://inertiajs.com/docs/v3/advanced/server-side-rendering#client-only-components -->
+                <WhenMounted>
+                    <ConnectionBar />
+                    {#if auth.user}
+                        <InviteSwitch />
+                    {/if}
+                </WhenMounted>
             </div>
             <ChatRooms mode="public" />
         </main>

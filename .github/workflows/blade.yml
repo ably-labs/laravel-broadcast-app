@@ -3,9 +3,9 @@ name: blade
 on:
   push:
     branches: [main, v2]
-    paths: ['apps/blade/**', 'e2e/**', 'vendor-local/**', '.github/workflows/blade.yml']
+    paths: ['apps/blade/**', 'e2e/**', '.github/workflows/blade.yml']
   pull_request:
-    paths: ['apps/blade/**', 'e2e/**', 'vendor-local/**', '.github/workflows/blade.yml']
+    paths: ['apps/blade/**', 'e2e/**', '.github/workflows/blade.yml']
   workflow_dispatch:
 
 permissions:

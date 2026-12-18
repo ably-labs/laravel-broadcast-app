@@ -3,9 +3,9 @@ name: react
 on:
   push:
     branches: [main, v2]
-    paths: ['apps/react/**', 'e2e/**', 'vendor-local/**', '.github/workflows/react.yml']
+    paths: ['apps/react/**', 'e2e/**', '.github/workflows/react.yml']
   pull_request:
-    paths: ['apps/react/**', 'e2e/**', 'vendor-local/**', '.github/workflows/react.yml']
+    paths: ['apps/react/**', 'e2e/**', '.github/workflows/react.yml']
   workflow_dispatch:
 
 permissions:

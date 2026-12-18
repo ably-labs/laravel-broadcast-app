@@ -36,7 +36,7 @@
         INVITE_TYPE,
     );
 
-    // Client only: during server rendering the rune subscribes to nothing and channel() is null.
+    // Browser only: the invite root is created only in the browser (see app.ts), so channel() is set here.
     onMount(() => {
         notification
             .channel()

@@ -48,7 +48,7 @@
     // One request helper per room, so each tab keeps its own draft
     const http = useHttp(() => ({ channelName: name, message: '' }));
 
-    // Client only: during server rendering the rune subscribes to nothing and channel() is null.
+    // Rooms render in the browser only (the user opens them), never during server rendering.
     // On the client it subscribed during component setup, so channel() is set here, before any attach
     // result arrives.
     onMount(() => {
